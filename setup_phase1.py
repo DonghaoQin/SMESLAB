@@ -7,7 +7,6 @@ from dotenv import load_dotenv
 
 from db import get_connection
 
-
 load_dotenv(".env")
 
 
@@ -32,19 +31,15 @@ def ensure_sequence(cursor, sequence_name, table_name, id_column):
         print(f"保留现有序列：{sequence_name}")
         return
 
-    cursor.execute(
-        f"SELECT NVL(MAX({id_column}), 0) + 1 FROM {table_name}"
-    )
+    cursor.execute(f"SELECT NVL(MAX({id_column}), 0) + 1 FROM {table_name}")
     start_with = int(cursor.fetchone()[0])
-    cursor.execute(
-        f"""
+    cursor.execute(f"""
         CREATE SEQUENCE {sequence_name}
         START WITH {start_with}
         INCREMENT BY 1
         NOCACHE
         NOCYCLE
-        """
-    )
+        """)
     print(f"已创建序列：{sequence_name}")
 
 
@@ -138,8 +133,7 @@ def main():
             )
             ensure_sequence(cursor, "PM_POINT_DATA_SEQ", "PM_POINT_DATA", "DATA_ID")
 
-            cursor.execute(
-                """
+            cursor.execute("""
                 CREATE OR REPLACE TRIGGER PM_UNIT_TR_NEW
                 BEFORE INSERT OR UPDATE OF AREA_NAME ON PM_UNIT
                 FOR EACH ROW
@@ -152,8 +146,7 @@ def main():
                      WHERE AREA_NAME = :NEW.AREA_NAME
                        AND STATUS = 1;
                 END;
-                """
-            )
+                """)
             print("已创建或更新触发器：PM_UNIT_TR_NEW")
 
         connection.commit()
