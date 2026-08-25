@@ -1322,7 +1322,15 @@ def measure_point_list():
                         U.UNIT_CODE,
                         U.UNIT_NAME,
                         U.AREA_NAME
-                    ORDER BY U.UNIT_CODE, P.POINT_CODE
+                                        ORDER BY
+                                                CASE
+                                                        WHEN P.STATUS = 0
+                                                            OR MAX(CASE WHEN D.DATA_STATUS = 0 THEN 1 ELSE 0 END) = 1
+                                                        THEN 0
+                                                        WHEN COUNT(D.DATA_ID) = 0 THEN 1
+                                                        ELSE 2
+                                                END,
+                                                U.UNIT_CODE, P.POINT_CODE
                     """,
                     {
                         "unit_id": unit_id,
