@@ -1837,6 +1837,43 @@ select:focus {
     font-size: 12px;
 }
 
+.metric-label {
+    display: flex !important;
+    align-items: center;
+    gap: 9px;
+}
+
+.metric-icon {
+    display: grid;
+    place-items: center;
+    flex: 0 0 auto;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    color: var(--blue);
+    background: var(--cyan-soft);
+}
+
+.metric-icon svg {
+    width: 18px;
+    height: 18px;
+}
+
+.metric-card:nth-child(2) .metric-icon {
+    color: #a56a00;
+    background: #fff3d8;
+}
+
+.metric-card:nth-child(3) .metric-icon {
+    color: #087b72;
+    background: #e1f7f2;
+}
+
+.metric-card:nth-child(4) .metric-icon {
+    color: #7355a6;
+    background: #eee9fb;
+}
+
 .metric-card strong {
     display: block;
     margin: 10px 0 1px;
@@ -2040,6 +2077,91 @@ select:focus {
     min-height: 58px;
 }
 
+.health-table {
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+}
+
+.health-table-head,
+.health-row {
+    display: grid;
+    grid-template-columns: minmax(145px, 1.7fr) repeat(4, minmax(50px, 0.7fr));
+    align-items: center;
+    gap: 10px;
+    padding: 11px 13px;
+}
+
+.health-table-head {
+    color: var(--muted);
+    background: #f6f9fb;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.health-table-head span:not(:first-child),
+.health-row > :not(:first-child) {
+    text-align: center;
+}
+
+.health-row {
+    min-height: 62px;
+    border-top: 1px solid var(--line);
+}
+
+.health-module {
+    display: grid;
+    gap: 1px;
+}
+
+.health-module strong {
+    font-size: 13px;
+}
+
+.health-module small {
+    color: var(--muted);
+    font-size: 10px;
+}
+
+.health-total {
+    color: var(--navy-deep);
+    font-size: 17px;
+}
+
+.health-value {
+    display: inline-grid;
+    place-items: center;
+    min-width: 28px;
+    justify-self: center;
+    height: 25px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.health-value.is-good {
+    color: var(--success);
+    background: var(--success-soft);
+}
+
+.health-value.is-warning {
+    color: var(--warning);
+    background: var(--warning-soft);
+}
+
+.health-value.is-error {
+    color: var(--danger);
+    background: var(--danger-soft);
+}
+
+.health-empty {
+    padding: 25px 13px;
+    color: var(--muted);
+    border-top: 1px solid var(--line);
+    font-size: 12px;
+    text-align: center;
+}
+
 @media (max-width: 900px) {
     .dashboard-metrics {
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2071,9 +2193,17 @@ select:focus {
         margin-left: 37px;
     }
 
-    .dashboard-metrics,
-    .workflow-list {
+    .dashboard-metrics {
         grid-template-columns: 1fr;
+    }
+
+    .health-table {
+        overflow-x: auto;
+    }
+
+    .health-table-head,
+    .health-row {
+        min-width: 510px;
     }
 
     .dashboard-panel {

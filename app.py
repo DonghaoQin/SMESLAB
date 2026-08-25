@@ -18,7 +18,6 @@ from flask import (
 
 from db import get_connection
 
-
 load_dotenv()
 
 app = Flask(__name__)
@@ -52,14 +51,12 @@ def oracle_error_text(error):
 def get_area_options():
     with get_connection() as connection:
         with connection.cursor() as cursor:
-            cursor.execute(
-                """
+            cursor.execute("""
                 SELECT AREA_ID, AREA_CODE, AREA_NAME
                 FROM PM_AREA
                 WHERE STATUS = 1
                 ORDER BY AREA_CODE
-                """
-            )
+                """)
             return [
                 {
                     "area_id": row[0],
@@ -74,14 +71,12 @@ def get_unit_options(enabled_only=True):
     where_clause = "WHERE STATUS = 1" if enabled_only else ""
     with get_connection() as connection:
         with connection.cursor() as cursor:
-            cursor.execute(
-                f"""
+            cursor.execute(f"""
                 SELECT UNIT_ID, UNIT_CODE, UNIT_NAME, AREA_NAME, STATUS
                 FROM PM_UNIT
                 {where_clause}
                 ORDER BY UNIT_CODE
-                """
-            )
+                """)
             return [
                 {
                     "unit_id": row[0],
@@ -98,8 +93,7 @@ def get_point_options(enabled_only=True):
     where_clause = "WHERE P.STATUS = 1" if enabled_only else ""
     with get_connection() as connection:
         with connection.cursor() as cursor:
-            cursor.execute(
-                f"""
+            cursor.execute(f"""
                 SELECT
                     P.POINT_ID,
                     P.POINT_CODE,
@@ -113,8 +107,7 @@ def get_point_options(enabled_only=True):
                 JOIN PM_UNIT U ON U.UNIT_ID = P.UNIT_ID
                 {where_clause}
                 ORDER BY U.UNIT_CODE, P.POINT_CODE
-                """
-            )
+                """)
             return [
                 {
                     "point_id": row[0],
@@ -134,8 +127,7 @@ def get_inout_options(enabled_only=True):
     where_clause = "WHERE I.STATUS = 1" if enabled_only else ""
     with get_connection() as connection:
         with connection.cursor() as cursor:
-            cursor.execute(
-                f"""
+            cursor.execute(f"""
                 SELECT
                     I.INOUT_ID,
                     I.INOUT_CODE,
@@ -149,8 +141,7 @@ def get_inout_options(enabled_only=True):
                 JOIN PM_AREA A ON A.AREA_ID = I.AREA_ID
                 {where_clause}
                 ORDER BY I.INOUT_CODE
-                """
-            )
+                """)
             return [
                 {
                     "inout_id": row[0],
@@ -274,9 +265,7 @@ def record_operation(
                             if business_key is not None
                             else None
                         ),
-                        "detail_text": (
-                            detail_text[:1000] if detail_text else None
-                        ),
+                        "detail_text": (detail_text[:1000] if detail_text else None),
                         "result_status": result_status[:20],
                         "error_message": (
                             error_message[:2000] if error_message else None
@@ -331,6 +320,7 @@ def home():
         "trigger_status": "未找到",
         "database_status": "检查中",
         "database_error": None,
+        "health_overview": [],
     }
 
     try:
@@ -348,8 +338,7 @@ def home():
                 cursor.execute("SELECT COUNT(*) FROM PM_POINT_DATA")
                 summary["data_count"] = cursor.fetchone()[0]
 
-                cursor.execute(
-                    """
+                cursor.execute("""
                     SELECT COUNT(*)
                     FROM PM_MEASURE_POINT P
                     WHERE NOT EXISTS (
@@ -357,8 +346,7 @@ def home():
                         FROM PM_POINT_DATA D
                         WHERE D.POINT_ID = P.POINT_ID
                     )
-                    """
-                )
+                    """)
                 summary["points_without_data"] = cursor.fetchone()[0]
 
                 cursor.execute("SELECT COUNT(*) FROM PM_INOUT_POINT")
@@ -370,16 +358,159 @@ def home():
                 cursor.execute("SELECT COUNT(*) FROM PM_SHIFT")
                 summary["shift_count"] = cursor.fetchone()[0]
 
-                cursor.execute(
-                    """
+                cursor.execute("""
                     SELECT STATUS
                     FROM USER_TRIGGERS
                     WHERE TRIGGER_NAME = 'PM_UNIT_TR_NEW'
-                    """
-                )
+                    """)
                 trigger = cursor.fetchone()
                 if trigger:
                     summary["trigger_status"] = trigger[0]
+
+                cursor.execute(
+                    """
+                    SELECT
+                        COUNT(*),
+                        NVL(SUM(CASE WHEN STATUS = 1 THEN 1 ELSE 0 END), 0),
+                        NVL(SUM(CASE WHEN STATUS = 0 THEN 1 ELSE 0 END), 0)
+                    FROM PM_AREA
+                    """
+                )
+                area_health = cursor.fetchone()
+
+                cursor.execute(
+                    """
+                    SELECT
+                        COUNT(*),
+                        NVL(SUM(CASE WHEN STATUS = 1 THEN 1 ELSE 0 END), 0),
+                        NVL(SUM(CASE WHEN STATUS = 0 THEN 1 ELSE 0 END), 0)
+                    FROM PM_UNIT
+                    """
+                )
+                unit_health = cursor.fetchone()
+
+                cursor.execute(
+                    """
+                    SELECT
+                        COUNT(*),
+                        NVL(SUM(CASE
+                            WHEN P.STATUS = 0 OR EXISTS (
+                                SELECT 1 FROM PM_POINT_DATA D
+                                WHERE D.POINT_ID = P.POINT_ID
+                                  AND D.DATA_STATUS = 0
+                            ) THEN 1 ELSE 0 END), 0),
+                        NVL(SUM(CASE
+                            WHEN P.STATUS = 1 AND NOT EXISTS (
+                                SELECT 1 FROM PM_POINT_DATA D
+                                WHERE D.POINT_ID = P.POINT_ID
+                            ) THEN 1 ELSE 0 END), 0),
+                        NVL(SUM(CASE
+                            WHEN P.STATUS = 1
+                             AND EXISTS (
+                                SELECT 1 FROM PM_POINT_DATA D
+                                WHERE D.POINT_ID = P.POINT_ID
+                            )
+                             AND NOT EXISTS (
+                                SELECT 1 FROM PM_POINT_DATA D
+                                WHERE D.POINT_ID = P.POINT_ID
+                                  AND D.DATA_STATUS = 0
+                            ) THEN 1 ELSE 0 END), 0)
+                    FROM PM_MEASURE_POINT P
+                    """
+                )
+                point_health = cursor.fetchone()
+
+                cursor.execute(
+                    """
+                    SELECT
+                        COUNT(*),
+                        NVL(SUM(CASE WHEN DATA_STATUS = 1 THEN 1 ELSE 0 END), 0),
+                        NVL(SUM(CASE WHEN DATA_STATUS = 0 THEN 1 ELSE 0 END), 0)
+                    FROM PM_POINT_DATA
+                    """
+                )
+                data_health = cursor.fetchone()
+
+                cursor.execute(
+                    """
+                    SELECT
+                        COUNT(*),
+                        NVL(SUM(CASE
+                            WHEN STATUS = 1
+                             AND EFFECTIVE_FROM <= SYSDATE
+                             AND (EFFECTIVE_TO IS NULL OR EFFECTIVE_TO > SYSDATE)
+                            THEN 1 ELSE 0 END), 0),
+                        NVL(SUM(CASE
+                            WHEN STATUS = 1
+                             AND (EFFECTIVE_FROM > SYSDATE OR EFFECTIVE_TO <= SYSDATE)
+                            THEN 1 ELSE 0 END), 0),
+                        NVL(SUM(CASE WHEN STATUS = 0 THEN 1 ELSE 0 END), 0)
+                    FROM PM_INOUT_METER_REL
+                    """
+                )
+                relation_health = cursor.fetchone()
+
+                cursor.execute(
+                    """
+                    SELECT
+                        COUNT(*),
+                        NVL(SUM(CASE WHEN STATUS = 1 THEN 1 ELSE 0 END), 0),
+                        NVL(SUM(CASE WHEN STATUS = 0 THEN 1 ELSE 0 END), 0)
+                    FROM PM_SHIFT
+                    """
+                )
+                shift_health = cursor.fetchone()
+
+        summary["health_overview"] = [
+            {
+                "name": "界区",
+                "total": area_health[0],
+                "normal": area_health[1],
+                "warning": area_health[2],
+                "error": 0,
+                "note": "启用 / 停用",
+            },
+            {
+                "name": "装置",
+                "total": unit_health[0],
+                "normal": unit_health[1],
+                "warning": unit_health[2],
+                "error": 0,
+                "note": "启用 / 停用",
+            },
+            {
+                "name": "测量点",
+                "total": point_health[0],
+                "normal": point_health[3],
+                "warning": point_health[2],
+                "error": point_health[1],
+                "note": "有数据 / 无数据 / 异常",
+            },
+            {
+                "name": "采集记录",
+                "total": data_health[0],
+                "normal": data_health[1],
+                "warning": 0,
+                "error": data_health[2],
+                "note": "正常 / 异常",
+            },
+            {
+                "name": "计量关系",
+                "total": relation_health[0],
+                "normal": relation_health[1],
+                "warning": relation_health[2],
+                "error": relation_health[3],
+                "note": "当前有效 / 非当前 / 停用",
+            },
+            {
+                "name": "班次",
+                "total": shift_health[0],
+                "normal": shift_health[1],
+                "warning": shift_health[2],
+                "error": 0,
+                "note": "启用 / 停用",
+            },
+        ]
 
         summary["database_status"] = "正常"
 
@@ -406,8 +537,7 @@ def area_list():
     try:
         with get_connection() as connection:
             with connection.cursor() as cursor:
-                cursor.execute(
-                    """
+                cursor.execute("""
                     SELECT
                         AREA_ID,
                         AREA_CODE,
@@ -416,8 +546,7 @@ def area_list():
                         CREATE_TIME
                     FROM PM_AREA
                     ORDER BY AREA_ID
-                    """
-                )
+                    """)
                 areas = [
                     {
                         "area_id": row[0],
@@ -456,7 +585,9 @@ def area_create():
             "area_code": request.form.get(
                 "area_code",
                 "",
-            ).strip().upper(),
+            )
+            .strip()
+            .upper(),
             "area_name": request.form.get(
                 "area_name",
                 "",
@@ -570,7 +701,9 @@ def area_edit(area_id):
             "area_code": request.form.get(
                 "area_code",
                 "",
-            ).strip().upper(),
+            )
+            .strip()
+            .upper(),
             "area_name": request.form.get(
                 "area_name",
                 "",
@@ -612,9 +745,7 @@ def area_edit(area_id):
                         )
                         unit_count = cursor.fetchone()[0]
 
-                        name_changed = (
-                            form_data["area_name"] != current_area[0]
-                        )
+                        name_changed = form_data["area_name"] != current_area[0]
                         disabling = form_data["status"] == "0"
 
                         if unit_count > 0 and name_changed:
@@ -702,8 +833,7 @@ def area_delete(area_id):
 
                 if unit_count > 0:
                     flash(
-                        f"界区“{area_name}”已关联 {unit_count} 个装置，"
-                        "不能删除。",
+                        f"界区“{area_name}”已关联 {unit_count} 个装置，" "不能删除。",
                         "error",
                     )
                     return redirect(url_for("area_list"))
@@ -742,8 +872,7 @@ def unit_list():
     try:
         with get_connection() as connection:
             with connection.cursor() as cursor:
-                cursor.execute(
-                    """
+                cursor.execute("""
                     SELECT
                         UNIT_ID,
                         UNIT_CODE,
@@ -753,8 +882,7 @@ def unit_list():
                         CREATE_TIME
                     FROM PM_UNIT
                     ORDER BY UNIT_ID
-                    """
-                )
+                    """)
                 units = [
                     {
                         "unit_id": row[0],
@@ -807,7 +935,9 @@ def unit_create():
             "unit_code": request.form.get(
                 "unit_code",
                 "",
-            ).strip().upper(),
+            )
+            .strip()
+            .upper(),
             "unit_name": request.form.get(
                 "unit_name",
                 "",
@@ -818,9 +948,7 @@ def unit_create():
             ).strip(),
             "status": request.form.get("status", "1"),
         }
-        valid_area_names = {
-            area["area_name"] for area in area_options
-        }
+        valid_area_names = {area["area_name"] for area in area_options}
 
         if not form_data["unit_code"]:
             flash("请输入装置编码。", "error")
@@ -896,9 +1024,7 @@ def unit_create():
         "unit_form.html",
         active_page="units",
         page_title="新增装置",
-        form_description=(
-            "保存时将真实执行 PM_UNIT_TR_NEW 触发器"
-        ),
+        form_description=("保存时将真实执行 PM_UNIT_TR_NEW 触发器"),
         submit_label="保存装置",
         form_data=form_data,
         area_options=area_options,
@@ -954,7 +1080,9 @@ def unit_edit(unit_id):
             "unit_code": request.form.get(
                 "unit_code",
                 "",
-            ).strip().upper(),
+            )
+            .strip()
+            .upper(),
             "unit_name": request.form.get(
                 "unit_name",
                 "",
@@ -965,9 +1093,7 @@ def unit_edit(unit_id):
             ).strip(),
             "status": request.form.get("status", "1"),
         }
-        valid_area_names = {
-            area["area_name"] for area in area_options
-        }
+        valid_area_names = {area["area_name"] for area in area_options}
 
         if not form_data["unit_code"]:
             flash("请输入装置编码。", "error")
@@ -1858,9 +1984,7 @@ def point_data_delete(data_id):
             ),
         )
         flash("采集数据已删除。", "success")
-        return redirect(
-            url_for("point_data_list", point_id=reading[0])
-        )
+        return redirect(url_for("point_data_list", point_id=reading[0]))
     except oracledb.Error as error:
         flash(f"Oracle 删除失败：\n{oracle_error_text(error)}", "error")
         return redirect(url_for("point_data_list"))
@@ -1912,13 +2036,11 @@ def operation_log_list():
                     }
                     for row in cursor
                 ]
-                cursor.execute(
-                    """
+                cursor.execute("""
                     SELECT DISTINCT MODULE_NAME
                     FROM APP_OPERATION_LOG
                     ORDER BY MODULE_NAME
-                    """
-                )
+                    """)
                 module_options = [row[0] for row in cursor]
     except oracledb.Error as error:
         module_options = []
@@ -1941,8 +2063,7 @@ def inout_point_list():
     try:
         with get_connection() as connection:
             with connection.cursor() as cursor:
-                cursor.execute(
-                    """
+                cursor.execute("""
                     SELECT
                         I.INOUT_ID,
                         I.INOUT_CODE,
@@ -1976,8 +2097,7 @@ def inout_point_list():
                         A.AREA_CODE,
                         A.AREA_NAME
                     ORDER BY I.INOUT_CODE
-                    """
-                )
+                    """)
                 points = [
                     {
                         "inout_id": row[0],
@@ -2081,8 +2201,12 @@ def inout_point_create():
             except oracledb.Error as error:
                 error_text = oracle_error_text(error)
                 record_operation(
-                    "进出厂点", "新增", form_data["inout_code"],
-                    "进出厂点新增失败", "FAILED", error_text,
+                    "进出厂点",
+                    "新增",
+                    form_data["inout_code"],
+                    "进出厂点新增失败",
+                    "FAILED",
+                    error_text,
                 )
                 flash(f"Oracle 保存失败：\n{error_text}", "error")
 
@@ -2194,7 +2318,9 @@ def inout_point_edit(inout_id):
                         return redirect(url_for("inout_point_list"))
                     connection.commit()
                 record_operation(
-                    "进出厂点", "修改", form_data["inout_code"],
+                    "进出厂点",
+                    "修改",
+                    form_data["inout_code"],
                     f"修改进出厂点：{form_data['inout_name']}",
                 )
                 flash("进出厂点修改成功。", "success")
@@ -2202,8 +2328,12 @@ def inout_point_edit(inout_id):
             except oracledb.Error as error:
                 error_text = oracle_error_text(error)
                 record_operation(
-                    "进出厂点", "修改", form_data["inout_code"],
-                    "进出厂点修改失败", "FAILED", error_text,
+                    "进出厂点",
+                    "修改",
+                    form_data["inout_code"],
+                    "进出厂点修改失败",
+                    "FAILED",
+                    error_text,
                 )
                 flash(f"Oracle 修改失败：\n{error_text}", "error")
 
@@ -2292,16 +2422,26 @@ def meter_relation_list():
                 )
                 relations = [
                     {
-                        "rel_id": row[0], "effective_from": row[1],
-                        "effective_to": row[2], "meter_order": row[3],
-                        "status": row[4], "create_time": row[5],
-                        "inout_id": row[6], "inout_code": row[7],
-                        "inout_name": row[8], "direction": row[9],
-                        "material_name": row[10], "point_id": row[11],
-                        "point_code": row[12], "point_name": row[13],
-                        "tag_name": row[14], "data_unit": row[15],
-                        "unit_code": row[16], "unit_name": row[17],
-                        "area_name": row[18], "reading_count": row[19],
+                        "rel_id": row[0],
+                        "effective_from": row[1],
+                        "effective_to": row[2],
+                        "meter_order": row[3],
+                        "status": row[4],
+                        "create_time": row[5],
+                        "inout_id": row[6],
+                        "inout_code": row[7],
+                        "inout_name": row[8],
+                        "direction": row[9],
+                        "material_name": row[10],
+                        "point_id": row[11],
+                        "point_code": row[12],
+                        "point_name": row[13],
+                        "tag_name": row[14],
+                        "data_unit": row[15],
+                        "unit_code": row[16],
+                        "unit_name": row[17],
+                        "area_name": row[18],
+                        "reading_count": row[19],
                         "is_current": (
                             row[4] == 1
                             and row[1] <= datetime.now()
@@ -2327,8 +2467,13 @@ def meter_relation_list():
 def meter_relation_create():
     form_data = {
         "inout_id": request.args.get("inout_id", "").strip(),
-        "point_id": "", "effective_from": datetime.now().replace(second=0, microsecond=0).strftime("%Y-%m-%dT%H:%M"),
-        "effective_to": "", "meter_order": "1", "status": "1",
+        "point_id": "",
+        "effective_from": datetime.now()
+        .replace(second=0, microsecond=0)
+        .strftime("%Y-%m-%dT%H:%M"),
+        "effective_to": "",
+        "meter_order": "1",
+        "status": "1",
     }
     try:
         inout_options = get_inout_options()
@@ -2355,7 +2500,8 @@ def meter_relation_create():
         effective_from = parse_local_datetime(form_data["effective_from"])
         effective_to = (
             parse_local_datetime(form_data["effective_to"])
-            if form_data["effective_to"] else None
+            if form_data["effective_to"]
+            else None
         )
         try:
             meter_order = int(form_data["meter_order"])
@@ -2379,10 +2525,17 @@ def meter_relation_create():
             try:
                 with get_connection() as connection:
                     with connection.cursor() as cursor:
-                        if form_data["status"] == "1" and relation_overlap_count(
-                            cursor, int(form_data["inout_id"]), meter_order,
-                            effective_from, effective_to,
-                        ) > 0:
+                        if (
+                            form_data["status"] == "1"
+                            and relation_overlap_count(
+                                cursor,
+                                int(form_data["inout_id"]),
+                                meter_order,
+                                effective_from,
+                                effective_to,
+                            )
+                            > 0
+                        ):
                             flash(
                                 f"第 {meter_order} 计量通道在该时段已有有效仪表关系。"
                                 "请先调整旧关系的失效时间，避免重复计量。",
@@ -2411,24 +2564,38 @@ def meter_relation_create():
                             )
                             connection.commit()
                             record_operation(
-                                "仪表关系", "新增", form_data["inout_id"],
+                                "仪表关系",
+                                "新增",
+                                form_data["inout_id"],
                                 f"关联测量点 {form_data['point_id']}，通道 {meter_order}",
                             )
                             flash("仪表关系保存成功。", "success")
-                            return redirect(url_for("meter_relation_list", inout_id=form_data["inout_id"]))
+                            return redirect(
+                                url_for(
+                                    "meter_relation_list",
+                                    inout_id=form_data["inout_id"],
+                                )
+                            )
             except oracledb.Error as error:
                 error_text = oracle_error_text(error)
                 record_operation(
-                    "仪表关系", "新增", form_data["inout_id"],
-                    "仪表关系新增失败", "FAILED", error_text,
+                    "仪表关系",
+                    "新增",
+                    form_data["inout_id"],
+                    "仪表关系新增失败",
+                    "FAILED",
+                    error_text,
                 )
                 flash(f"Oracle 保存失败：\n{error_text}", "error")
     return render_template(
         "meter_relation_form.html",
-        active_page="inout", page_title="新增仪表关系",
+        active_page="inout",
+        page_title="新增仪表关系",
         form_description="同一计量通道的有效期不能重叠",
-        submit_label="保存关系", form_data=form_data,
-        inout_options=inout_options, point_options=point_options,
+        submit_label="保存关系",
+        form_data=form_data,
+        inout_options=inout_options,
+        point_options=point_options,
     )
 
 
@@ -2458,10 +2625,14 @@ def meter_relation_edit(rel_id):
                 flash("没有找到指定的仪表关系。", "error")
                 return redirect(url_for("meter_relation_list"))
             form_data = {
-                "inout_id": str(relation[0]), "point_id": str(relation[1]),
+                "inout_id": str(relation[0]),
+                "point_id": str(relation[1]),
                 "effective_from": relation[2].strftime("%Y-%m-%dT%H:%M"),
-                "effective_to": relation[3].strftime("%Y-%m-%dT%H:%M") if relation[3] else "",
-                "meter_order": str(relation[4]), "status": str(relation[5]),
+                "effective_to": (
+                    relation[3].strftime("%Y-%m-%dT%H:%M") if relation[3] else ""
+                ),
+                "meter_order": str(relation[4]),
+                "status": str(relation[5]),
             }
         except oracledb.Error as error:
             flash(f"Oracle 查询失败：\n{oracle_error_text(error)}", "error")
@@ -2478,7 +2649,11 @@ def meter_relation_edit(rel_id):
         valid_inout_ids = {str(item["inout_id"]) for item in inout_options}
         valid_point_ids = {str(item["point_id"]) for item in point_options}
         effective_from = parse_local_datetime(form_data["effective_from"])
-        effective_to = parse_local_datetime(form_data["effective_to"]) if form_data["effective_to"] else None
+        effective_to = (
+            parse_local_datetime(form_data["effective_to"])
+            if form_data["effective_to"]
+            else None
+        )
         try:
             meter_order = int(form_data["meter_order"])
         except ValueError:
@@ -2504,9 +2679,14 @@ def meter_relation_edit(rel_id):
                         overlap = (
                             form_data["status"] == "1"
                             and relation_overlap_count(
-                                cursor, int(form_data["inout_id"]), meter_order,
-                                effective_from, effective_to, rel_id,
-                            ) > 0
+                                cursor,
+                                int(form_data["inout_id"]),
+                                meter_order,
+                                effective_from,
+                                effective_to,
+                                rel_id,
+                            )
+                            > 0
                         )
                         if overlap:
                             flash(
@@ -2540,24 +2720,38 @@ def meter_relation_edit(rel_id):
                                 return redirect(url_for("meter_relation_list"))
                             connection.commit()
                             record_operation(
-                                "仪表关系", "修改", rel_id,
+                                "仪表关系",
+                                "修改",
+                                rel_id,
                                 f"修改计量通道 {meter_order} 的有效期",
                             )
                             flash("仪表关系修改成功。", "success")
-                            return redirect(url_for("meter_relation_list", inout_id=form_data["inout_id"]))
+                            return redirect(
+                                url_for(
+                                    "meter_relation_list",
+                                    inout_id=form_data["inout_id"],
+                                )
+                            )
             except oracledb.Error as error:
                 error_text = oracle_error_text(error)
                 record_operation(
-                    "仪表关系", "修改", rel_id,
-                    "仪表关系修改失败", "FAILED", error_text,
+                    "仪表关系",
+                    "修改",
+                    rel_id,
+                    "仪表关系修改失败",
+                    "FAILED",
+                    error_text,
                 )
                 flash(f"Oracle 修改失败：\n{error_text}", "error")
     return render_template(
         "meter_relation_form.html",
-        active_page="inout", page_title="修改仪表关系",
+        active_page="inout",
+        page_title="修改仪表关系",
         form_description=f"正在修改 REL_ID = {rel_id}",
-        submit_label="保存修改", form_data=form_data,
-        inout_options=inout_options, point_options=point_options,
+        submit_label="保存修改",
+        form_data=form_data,
+        inout_options=inout_options,
+        point_options=point_options,
     )
 
 
@@ -2592,14 +2786,18 @@ def meter_relation_delete(rel_id):
                         "请设置失效时间或停用关系。",
                         "error",
                     )
-                    return redirect(url_for("meter_relation_list", inout_id=relation[0]))
+                    return redirect(
+                        url_for("meter_relation_list", inout_id=relation[0])
+                    )
                 cursor.execute(
                     "DELETE FROM PM_INOUT_METER_REL WHERE REL_ID=:rel_id",
                     {"rel_id": rel_id},
                 )
             connection.commit()
         record_operation(
-            "仪表关系", "删除", rel_id,
+            "仪表关系",
+            "删除",
+            rel_id,
             f"删除 {relation[1]} 与 {relation[2]} 的关系",
         )
         flash("仪表关系已删除。", "success")
@@ -2616,8 +2814,7 @@ def shift_list():
     try:
         with get_connection() as connection:
             with connection.cursor() as cursor:
-                cursor.execute(
-                    """
+                cursor.execute("""
                     SELECT
                         S.SHIFT_ID, S.SHIFT_CODE, S.SHIFT_NAME,
                         S.START_TIME, S.END_TIME, S.STATUS, S.CREATE_TIME,
@@ -2636,22 +2833,28 @@ def shift_list():
                         S.SHIFT_ID, S.SHIFT_CODE, S.SHIFT_NAME,
                         S.START_TIME, S.END_TIME, S.STATUS, S.CREATE_TIME
                     ORDER BY S.START_TIME DESC, S.SHIFT_ID DESC
-                    """
-                )
+                    """)
                 shifts = [
                     {
-                        "shift_id": row[0], "shift_code": row[1],
-                        "shift_name": row[2], "start_time": row[3],
-                        "end_time": row[4], "status": row[5],
-                        "create_time": row[6], "reading_count": row[7],
-                        "in_quantity": row[8], "out_quantity": row[9],
+                        "shift_id": row[0],
+                        "shift_code": row[1],
+                        "shift_name": row[2],
+                        "start_time": row[3],
+                        "end_time": row[4],
+                        "status": row[5],
+                        "create_time": row[6],
+                        "reading_count": row[7],
+                        "in_quantity": row[8],
+                        "out_quantity": row[9],
                     }
                     for row in cursor
                 ]
     except oracledb.Error as error:
         flash(f"Oracle 查询失败：\n{oracle_error_text(error)}", "error")
     return render_template(
-        "shifts.html", active_page="shifts", shifts=shifts,
+        "shifts.html",
+        active_page="shifts",
+        shifts=shifts,
     )
 
 
@@ -2723,7 +2926,9 @@ def shift_create():
                             )
                             connection.commit()
                             record_operation(
-                                "班次管理", "新增", form_data["shift_code"],
+                                "班次管理",
+                                "新增",
+                                form_data["shift_code"],
                                 f"{form_data['start_time']} 至 {form_data['end_time']}",
                             )
                             flash("班次保存成功。", "success")
@@ -2731,14 +2936,21 @@ def shift_create():
             except oracledb.Error as error:
                 error_text = oracle_error_text(error)
                 record_operation(
-                    "班次管理", "新增", form_data["shift_code"],
-                    "班次新增失败", "FAILED", error_text,
+                    "班次管理",
+                    "新增",
+                    form_data["shift_code"],
+                    "班次新增失败",
+                    "FAILED",
+                    error_text,
                 )
                 flash(f"Oracle 保存失败：\n{error_text}", "error")
     return render_template(
-        "shift_form.html", active_page="shifts",
-        page_title="新增班次", form_description="班次时间不能与已有启用班次重叠",
-        submit_label="保存班次", form_data=form_data,
+        "shift_form.html",
+        active_page="shifts",
+        page_title="新增班次",
+        form_description="班次时间不能与已有启用班次重叠",
+        submit_label="保存班次",
+        form_data=form_data,
     )
 
 
@@ -2761,7 +2973,8 @@ def shift_edit(shift_id):
                 flash("没有找到指定班次。", "error")
                 return redirect(url_for("shift_list"))
             form_data = {
-                "shift_code": shift[0], "shift_name": shift[1],
+                "shift_code": shift[0],
+                "shift_name": shift[1],
                 "start_time": shift[2].strftime("%Y-%m-%dT%H:%M"),
                 "end_time": shift[3].strftime("%Y-%m-%dT%H:%M"),
                 "status": str(shift[4]),
@@ -2804,15 +3017,18 @@ def shift_edit(shift_id):
                             old_period = cursor.fetchone()
                         else:
                             old_period = None
-                        period_changed = (
-                            old_period is not None
-                            and (old_period[0] != start_time or old_period[1] != end_time)
+                        period_changed = old_period is not None and (
+                            old_period[0] != start_time or old_period[1] != end_time
                         )
                         overlap = (
                             form_data["status"] == "1"
                             and shift_overlap_count(
-                                cursor, start_time, end_time, shift_id,
-                            ) > 0
+                                cursor,
+                                start_time,
+                                end_time,
+                                shift_id,
+                            )
+                            > 0
                         )
                         if period_changed:
                             flash(
@@ -2834,7 +3050,8 @@ def shift_edit(shift_id):
                                 {
                                     "shift_code": form_data["shift_code"],
                                     "shift_name": form_data["shift_name"],
-                                    "start_time": start_time, "end_time": end_time,
+                                    "start_time": start_time,
+                                    "end_time": end_time,
                                     "status": int(form_data["status"]),
                                     "shift_id": shift_id,
                                 },
@@ -2845,7 +3062,9 @@ def shift_edit(shift_id):
                                 return redirect(url_for("shift_list"))
                             connection.commit()
                             record_operation(
-                                "班次管理", "修改", form_data["shift_code"],
+                                "班次管理",
+                                "修改",
+                                form_data["shift_code"],
                                 f"修改班次：{form_data['shift_name']}",
                             )
                             flash("班次修改成功。", "success")
@@ -2853,14 +3072,21 @@ def shift_edit(shift_id):
             except oracledb.Error as error:
                 error_text = oracle_error_text(error)
                 record_operation(
-                    "班次管理", "修改", shift_id,
-                    "班次修改失败", "FAILED", error_text,
+                    "班次管理",
+                    "修改",
+                    shift_id,
+                    "班次修改失败",
+                    "FAILED",
+                    error_text,
                 )
                 flash(f"Oracle 修改失败：\n{error_text}", "error")
     return render_template(
-        "shift_form.html", active_page="shifts",
-        page_title="修改班次", form_description=f"正在修改 SHIFT_ID = {shift_id}",
-        submit_label="保存修改", form_data=form_data,
+        "shift_form.html",
+        active_page="shifts",
+        page_title="修改班次",
+        form_description=f"正在修改 SHIFT_ID = {shift_id}",
+        submit_label="保存修改",
+        form_data=form_data,
     )
 
 
@@ -2890,7 +3116,9 @@ def shift_delete(shift_id):
                         "error",
                     )
                     return redirect(url_for("shift_list"))
-                cursor.execute("DELETE FROM PM_SHIFT WHERE SHIFT_ID=:id", {"id": shift_id})
+                cursor.execute(
+                    "DELETE FROM PM_SHIFT WHERE SHIFT_ID=:id", {"id": shift_id}
+                )
             connection.commit()
         record_operation("班次管理", "删除", shift[0], f"删除班次：{shift[1]}")
         flash(f"班次“{shift[1]}”已删除。", "success")
@@ -2917,9 +3145,12 @@ def shift_reading_list(shift_id):
                     flash("没有找到指定班次。", "error")
                     return redirect(url_for("shift_list"))
                 shift = {
-                    "shift_id": row[0], "shift_code": row[1],
-                    "shift_name": row[2], "start_time": row[3],
-                    "end_time": row[4], "status": row[5],
+                    "shift_id": row[0],
+                    "shift_code": row[1],
+                    "shift_name": row[2],
+                    "start_time": row[3],
+                    "end_time": row[4],
+                    "status": row[5],
                 }
                 cursor.execute(
                     """
@@ -2960,15 +3191,24 @@ def shift_reading_list(shift_id):
                 )
                 meters = [
                     {
-                        "rel_id": item[0], "meter_order": item[1],
-                        "inout_code": item[2], "inout_name": item[3],
-                        "direction": item[4], "material_name": item[5],
-                        "point_code": item[6], "point_name": item[7],
-                        "tag_name": item[8], "data_unit": item[9],
-                        "unit_code": item[10], "unit_name": item[11],
-                        "area_name": item[12], "reading_id": item[13],
-                        "previous_reading": item[14], "end_reading": item[15],
-                        "shift_quantity": item[16], "data_status": item[17],
+                        "rel_id": item[0],
+                        "meter_order": item[1],
+                        "inout_code": item[2],
+                        "inout_name": item[3],
+                        "direction": item[4],
+                        "material_name": item[5],
+                        "point_code": item[6],
+                        "point_name": item[7],
+                        "tag_name": item[8],
+                        "data_unit": item[9],
+                        "unit_code": item[10],
+                        "unit_name": item[11],
+                        "area_name": item[12],
+                        "reading_id": item[13],
+                        "previous_reading": item[14],
+                        "end_reading": item[15],
+                        "shift_quantity": item[16],
+                        "data_status": item[17],
                         "suggested_previous": item[18],
                     }
                     for item in cursor
@@ -3008,17 +3248,21 @@ def shift_reading_list(shift_id):
         return redirect(url_for("shift_list"))
 
     in_total = sum(
-        (meter["shift_quantity"] or 0)
-        for meter in meters if meter["direction"] == "IN"
+        (meter["shift_quantity"] or 0) for meter in meters if meter["direction"] == "IN"
     )
     out_total = sum(
         (meter["shift_quantity"] or 0)
-        for meter in meters if meter["direction"] == "OUT"
+        for meter in meters
+        if meter["direction"] == "OUT"
     )
     return render_template(
-        "shift_readings.html", active_page="shifts",
-        shift=shift, meters=meters, diagnostics=diagnostics,
-        in_total=in_total, out_total=out_total,
+        "shift_readings.html",
+        active_page="shifts",
+        shift=shift,
+        meters=meters,
+        diagnostics=diagnostics,
+        in_total=in_total,
+        out_total=out_total,
     )
 
 
@@ -3092,7 +3336,8 @@ def shift_reading_save(shift_id, rel_id):
                         "shift_quantity": shift_quantity,
                         "data_status": int(data_status),
                         "create_user": session.get("username"),
-                        "shift_id": shift_id, "rel_id": rel_id,
+                        "shift_id": shift_id,
+                        "rel_id": rel_id,
                     },
                 )
                 if cursor.rowcount == 0:
@@ -3109,7 +3354,8 @@ def shift_reading_save(shift_id, rel_id):
                         )
                         """,
                         {
-                            "shift_id": shift_id, "rel_id": rel_id,
+                            "shift_id": shift_id,
+                            "rel_id": rel_id,
                             "previous_reading": previous_reading,
                             "end_reading": end_reading,
                             "shift_quantity": shift_quantity,
@@ -3119,15 +3365,21 @@ def shift_reading_save(shift_id, rel_id):
                     )
             connection.commit()
         record_operation(
-            "班量管理", "录入", f"{shift_id}/{rel_id}",
+            "班量管理",
+            "录入",
+            f"{shift_id}/{rel_id}",
             f"{eligible[0]} / {eligible[1]} 班量 = {shift_quantity}",
         )
         flash(f"班量保存成功：{shift_quantity}", "success")
     except oracledb.Error as error:
         error_text = oracle_error_text(error)
         record_operation(
-            "班量管理", "录入", f"{shift_id}/{rel_id}",
-            "班量保存失败", "FAILED", error_text,
+            "班量管理",
+            "录入",
+            f"{shift_id}/{rel_id}",
+            "班量保存失败",
+            "FAILED",
+            error_text,
         )
         flash(f"Oracle 保存失败：\n{error_text}", "error")
     return redirect(url_for("shift_reading_list", shift_id=shift_id))
@@ -3150,7 +3402,9 @@ def shift_reading_delete(shift_id, rel_id):
             connection.commit()
         if deleted_rows:
             record_operation(
-                "班量管理", "清除", f"{shift_id}/{rel_id}",
+                "班量管理",
+                "清除",
+                f"{shift_id}/{rel_id}",
                 "清除班次表底与班量",
             )
             flash("该仪表的班量记录已清除。", "success")
@@ -3176,7 +3430,9 @@ def database_lab():
             "unit_code": request.form.get(
                 "unit_code",
                 "LAB_ERR_001",
-            ).strip().upper(),
+            )
+            .strip()
+            .upper(),
             "unit_name": request.form.get(
                 "unit_name",
                 "触发器异常实验",
@@ -3222,10 +3478,7 @@ def database_lab():
                     connection.rollback()
                     lab_error = oracle_error_text(error)
 
-                    if (
-                        "ORA-01403" in lab_error
-                        and "ORA-04088" in lab_error
-                    ):
+                    if "ORA-01403" in lab_error and "ORA-04088" in lab_error:
                         flash(
                             "故障实验成功：触发器返回了预期异常。",
                             "success",
@@ -3246,8 +3499,7 @@ def database_lab():
     try:
         with get_connection() as connection:
             with connection.cursor() as cursor:
-                cursor.execute(
-                    """
+                cursor.execute("""
                     SELECT
                         T.TRIGGER_NAME,
                         T.STATUS,
@@ -3259,8 +3511,7 @@ def database_lab():
                       ON O.OBJECT_NAME = T.TRIGGER_NAME
                      AND O.OBJECT_TYPE = 'TRIGGER'
                     WHERE T.TRIGGER_NAME = 'PM_UNIT_TR_NEW'
-                    """
-                )
+                    """)
                 row = cursor.fetchone()
                 if row:
                     trigger = {
@@ -3271,14 +3522,12 @@ def database_lab():
                         "object_status": row[4],
                     }
 
-                cursor.execute(
-                    """
+                cursor.execute("""
                     SELECT LINE, POSITION, TEXT
                     FROM USER_ERRORS
                     WHERE NAME = 'PM_UNIT_TR_NEW'
                     ORDER BY SEQUENCE
-                    """
-                )
+                    """)
                 compile_errors = [
                     {
                         "line": row[0],

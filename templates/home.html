@@ -31,40 +31,68 @@
 
     <section class="dashboard-metrics" aria-label="运行指标">
         <article class="metric-card metric-primary">
-            <span>工厂模型</span>
+            <span class="metric-label">
+                <i class="metric-icon icon-factory" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21V10l6 3V8l6 3V5l6 3v13"/><path d="M3 21h18M6 21v-4h3v4m3 0v-5h3v5m3 0v-3h3v3"/></svg>
+                </i>
+                基础模型
+            </span>
             <strong>{{ summary.area_count if summary.area_count is not none else '--' }}</strong>
-            <small>界区 · {{ summary.unit_count if summary.unit_count is not none else '--' }} 个装置</small>
+            <small>{{ summary.area_count if summary.area_count is not none else '--' }} 个界区 · {{ summary.unit_count if summary.unit_count is not none else '--' }} 个装置</small>
         </article>
         <article class="metric-card">
-            <span>仪表配置</span>
+            <span class="metric-label">
+                <i class="metric-icon icon-gauge" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 14l4-4"/><path d="M20.4 15a8.5 8.5 0 1 0-16.8 0"/><path d="M4.5 18h15"/><path d="M6.3 7.3l1.4 1.4m10-1.4l-1.4 1.4M12 5v2"/></svg>
+                </i>
+                测点配置
+            </span>
             <strong>{{ summary.point_count if summary.point_count is not none else '--' }}</strong>
-            <small>测量点 · {{ summary.relation_count if summary.relation_count is not none else '--' }} 条关系</small>
+            <small>测量点主数据 · {{ summary.relation_count if summary.relation_count is not none else '--' }} 条计量关系</small>
         </article>
         <article class="metric-card">
-            <span>采集数据</span>
+            <span class="metric-label">
+                <i class="metric-icon icon-database" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v7c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12v7c0 1.7 3.6 3 8 3s8-1.3 8-3v-7"/></svg>
+                </i>
+                采集记录
+            </span>
             <strong>{{ summary.data_count if summary.data_count is not none else '--' }}</strong>
             <small>累计记录</small>
         </article>
         <article class="metric-card">
-            <span>班量业务</span>
+            <span class="metric-label">
+                <i class="metric-icon icon-calendar" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M12 14v3l2 1"/></svg>
+                </i>
+                班次配置
+            </span>
             <strong>{{ summary.shift_count if summary.shift_count is not none else '--' }}</strong>
-            <small>已配置班次</small>
+            <small>启用与停用班次</small>
         </article>
     </section>
 
     <section class="dashboard-main-grid">
         <div class="dashboard-panel">
             <div class="panel-heading">
-                <div><span class="eyebrow">WORKFLOW</span><h2>业务链路</h2></div>
-                <span class="panel-caption">从主数据到班量计算</span>
+                <div><span class="eyebrow">HEALTH CHECK</span><h2>配置健康度</h2></div>
+                <span class="panel-caption">按当前状态实时统计</span>
             </div>
-            <div class="workflow-list">
-                <a href="{{ url_for('area_list') }}"><b>01</b><span><strong>界区</strong><small>{{ summary.area_count if summary.area_count is not none else '--' }} 个配置</small></span><i>›</i></a>
-                <a href="{{ url_for('unit_list') }}"><b>02</b><span><strong>装置</strong><small>{{ summary.unit_count if summary.unit_count is not none else '--' }} 个配置</small></span><i>›</i></a>
-                <a href="{{ url_for('measure_point_list') }}"><b>03</b><span><strong>测量点</strong><small>{{ summary.point_count if summary.point_count is not none else '--' }} 个配置</small></span><i>›</i></a>
-                <a href="{{ url_for('point_data_list') }}"><b>04</b><span><strong>采集数据</strong><small>{{ summary.data_count if summary.data_count is not none else '--' }} 条记录</small></span><i>›</i></a>
-                <a href="{{ url_for('inout_point_list') }}"><b>05</b><span><strong>进出厂计量</strong><small>{{ summary.inout_count if summary.inout_count is not none else '--' }} 个业务点</small></span><i>›</i></a>
-                <a href="{{ url_for('shift_list') }}"><b>06</b><span><strong>班量</strong><small>{{ summary.shift_count if summary.shift_count is not none else '--' }} 个班次</small></span><i>›</i></a>
+            <div class="health-table" role="table" aria-label="配置健康度">
+                <div class="health-table-head" role="row">
+                    <span>模块</span><span>配置数</span><span>正常</span><span>预警</span><span>异常</span>
+                </div>
+                {% for item in summary.health_overview %}
+                    <div class="health-row" role="row">
+                        <div class="health-module"><strong>{{ item.name }}</strong><small>{{ item.note }}</small></div>
+                        <strong class="health-total">{{ item.total }}</strong>
+                        <span class="health-value is-good">{{ item.normal }}</span>
+                        <span class="health-value is-warning">{{ item.warning }}</span>
+                        <span class="health-value is-error">{{ item.error }}</span>
+                    </div>
+                {% else %}
+                    <div class="health-empty">数据库健康度数据暂不可用</div>
+                {% endfor %}
             </div>
         </div>
 
