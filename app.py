@@ -521,7 +521,9 @@ def home():
                 "level": "warning",
                 "label": "预警",
                 "title": "班次配置待完善",
-                "detail": "当前没有启用班次" if shift_health[1] == 0 else "班次配置正常",
+                "detail": (
+                    "当前没有启用班次" if shift_health[1] == 0 else "班次配置正常"
+                ),
                 "count": 1 if shift_health[1] == 0 else 0,
                 "endpoint": "shift_list",
             },
@@ -1250,6 +1252,9 @@ def measure_point_list():
     points = []
     keyword = request.args.get("keyword", "").strip()
     selected_unit_id = request.args.get("unit_id", "").strip()
+    quality_filter = request.args.get("quality", "").strip().lower()
+    if quality_filter not in {"warning", "error"}:
+        quality_filter = ""
 
     try:
         unit_id = int(selected_unit_id) if selected_unit_id else None
@@ -1287,7 +1292,19 @@ def measure_point_list():
                     FROM PM_MEASURE_POINT P
                     JOIN PM_UNIT U ON U.UNIT_ID = P.UNIT_ID
                     LEFT JOIN PM_POINT_DATA D ON D.POINT_ID = P.POINT_ID
-                    WHERE (:unit_id IS NULL OR P.UNIT_ID = :unit_id)
+                                        WHERE (:unit_id IS NULL OR P.UNIT_ID = :unit_id)
+                                            AND (
+                                                    :quality_filter IS NULL
+                                                    OR (:quality_filter = 'warning' AND NOT EXISTS (
+                                                            SELECT 1 FROM PM_POINT_DATA DW
+                                                            WHERE DW.POINT_ID = P.POINT_ID
+                                                    ))
+                                                    OR (:quality_filter = 'error' AND EXISTS (
+                                                            SELECT 1 FROM PM_POINT_DATA DE
+                                                            WHERE DE.POINT_ID = P.POINT_ID
+                                                                AND DE.DATA_STATUS = 0
+                                                    ))
+                                            )
                       AND (
                           :keyword IS NULL
                           OR UPPER(P.POINT_CODE) LIKE :keyword_like
@@ -1309,6 +1326,7 @@ def measure_point_list():
                     """,
                     {
                         "unit_id": unit_id,
+                        "quality_filter": quality_filter or None,
                         "keyword": keyword.upper() or None,
                         "keyword_like": f"%{keyword.upper()}%",
                     },
@@ -1346,6 +1364,7 @@ def measure_point_list():
         unit_options=unit_options,
         keyword=keyword,
         selected_unit_id=selected_unit_id,
+        quality_filter=quality_filter,
     )
 
 
@@ -1649,6 +1668,9 @@ def measure_point_delete(point_id):
 def point_data_list():
     readings = []
     selected_point_id = request.args.get("point_id", "").strip()
+    quality_filter = request.args.get("quality", "").strip().lower()
+    if quality_filter != "error":
+        quality_filter = ""
     try:
         point_id = int(selected_point_id) if selected_point_id else None
     except ValueError:
@@ -1678,11 +1700,17 @@ def point_data_list():
                     FROM PM_POINT_DATA D
                     JOIN PM_MEASURE_POINT P ON P.POINT_ID = D.POINT_ID
                     JOIN PM_UNIT U ON U.UNIT_ID = P.UNIT_ID
-                    WHERE (:point_id IS NULL OR D.POINT_ID = :point_id)
-                    ORDER BY D.DATA_TIME DESC, D.DATA_ID DESC
+                                        WHERE (:point_id IS NULL OR D.POINT_ID = :point_id)
+                                            AND (:quality_filter IS NULL OR D.DATA_STATUS = 0)
+                                        ORDER BY
+                                                CASE WHEN D.DATA_STATUS = 0 THEN 0 ELSE 1 END,
+                                                D.DATA_TIME DESC, D.DATA_ID DESC
                     FETCH FIRST 200 ROWS ONLY
                     """,
-                    {"point_id": point_id},
+                    {
+                        "point_id": point_id,
+                        "quality_filter": quality_filter or None,
+                    },
                 )
                 readings = [
                     {
@@ -1712,6 +1740,7 @@ def point_data_list():
         readings=readings,
         point_options=point_options,
         selected_point_id=selected_point_id,
+        quality_filter=quality_filter,
     )
 
 

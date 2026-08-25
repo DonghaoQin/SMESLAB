@@ -19,7 +19,16 @@
         </div>
     </section>
 
+    {% if quality_filter %}
+        <section class="quality-view-banner is-{{ quality_filter }}">
+            <strong>质量视图：{% if quality_filter == "warning" %}预警测量点{% else %}异常测量点{% endif %}</strong>
+            <span>当前列表已按质量事项筛选</span>
+            <a href="{{ url_for('measure_point_list') }}">显示全部测量点</a>
+        </section>
+    {% endif %}
+
     <form class="filter-card" method="get">
+        <input type="hidden" name="quality" value="{{ quality_filter }}">
         <div class="filter-field wide">
             <label for="keyword">快速查找</label>
             <input id="keyword"
@@ -50,7 +59,7 @@
     <section class="table-card">
         <div class="table-summary">
             <span>共 {{ points|length }} 个测量点</span>
-            <small>数据来自 PM_MEASURE_POINT / PM_POINT_DATA</small>
+            <small>{% if quality_filter %}质量视图结果{% else %}数据来自 PM_MEASURE_POINT / PM_POINT_DATA{% endif %}</small>
         </div>
         <div class="table-scroll">
             <table class="data-table">

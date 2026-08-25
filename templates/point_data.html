@@ -14,7 +14,16 @@
         </a>
     </section>
 
+    {% if quality_filter %}
+        <section class="quality-view-banner is-error">
+            <strong>质量视图：异常采集记录</strong>
+            <span>异常状态记录已优先显示</span>
+            <a href="{{ url_for('point_data_list') }}">显示全部采集记录</a>
+        </section>
+    {% endif %}
+
     <form class="filter-card compact" method="get">
+        <input type="hidden" name="quality" value="{{ quality_filter }}">
         <div class="filter-field wide">
             <label for="point_id">测量点 / 仪表位号</label>
             <select id="point_id" name="point_id">
@@ -37,7 +46,7 @@
     <section class="table-card">
         <div class="table-summary">
             <span>显示最近 {{ readings|length }} 条记录</span>
-            <small>最多显示 200 条，可按测量点筛选</small>
+            <small>{% if quality_filter %}质量视图结果 · 异常优先{% else %}最多显示 200 条，可按测量点筛选{% endif %}</small>
         </div>
         <div class="table-scroll">
             <table class="data-table">

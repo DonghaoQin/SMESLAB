@@ -192,6 +192,36 @@ button {
     border-color: #f0dda2;
 }
 
+.quality-view-banner {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 16px 0;
+    padding: 12px 15px;
+    border-left: 4px solid var(--warning);
+    border-radius: 9px;
+    color: #6c4c00;
+    background: var(--warning-soft);
+    font-size: 12px;
+}
+
+.quality-view-banner.is-error {
+    border-left-color: var(--danger);
+    color: #8e2c2c;
+    background: var(--danger-soft);
+}
+
+.quality-view-banner span {
+    color: var(--muted);
+}
+
+.quality-view-banner a {
+    margin-left: auto;
+    color: inherit;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
 .hero-panel {
     position: relative;
     overflow: hidden;
