@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+
+{% block title %}{{ shift.shift_name }}班量 - SMESLAB Web V1.0{% endblock %}
+
+{% block content %}
+    <a class="back-link" href="{{ url_for('shift_list') }}">← 返回班次列表</a>
+    <section class="page-heading reading-heading">
+        <div>
+            <span class="eyebrow">{{ shift.shift_code }}</span>
+            <h1>{{ shift.shift_name }} · 进出厂班量</h1>
+            <p>{{ shift.start_time.strftime("%Y-%m-%d %H:%M") }} 至 {{ shift.end_time.strftime("%Y-%m-%d %H:%M") }}</p>
+        </div>
+        <div class="quantity-summary">
+            <div><span>进厂合计</span><strong>{{ in_total }}</strong></div>
+            <div><span>出厂合计</span><strong>{{ out_total }}</strong></div>
+        </div>
+    </section>
+
+    <section class="diagnostic-strip">
+        <div><span>全部仪表关系</span><strong>{{ diagnostics.total }}</strong></div>
+        <div><span>本班有效</span><strong>{{ diagnostics.eligible }}</strong></div>
+        <div><span>状态无效</span><strong>{{ diagnostics.inactive }}</strong></div>
+        <div><span>时间不匹配</span><strong>{{ diagnostics.time_mismatch }}</strong></div>
+    </section>
+
+    {% if not meters %}
+        <section class="empty-panel diagnostic-empty">
+            <h2>本班次没有可录入的计量仪表</h2>
+            <p>请依次检查：进出厂点是否启用、是否建立仪表关系、测量点与装置是否启用、关系有效期是否覆盖本班次。</p>
+            <a class="primary-button" href="{{ url_for('meter_relation_list') }}">检查仪表关系</a>
+        </section>
+    {% else %}
+        <section class="reading-list">
+            {% for meter in meters %}
+                <article class="reading-card">
+                    <div class="reading-identity">
+                        <div>
+                            {% if meter.direction == "IN" %}
+                                <span class="direction-tag inbound">进厂</span>
+                            {% else %}
+                                <span class="direction-tag outbound">出厂</span>
+                            {% endif %}
+                            <h2>{{ meter.inout_code }} · {{ meter.inout_name }}</h2>
+                            <p>
+                                第 {{ meter.meter_order }} 通道 ·
+                                {{ meter.point_code }} / {{ meter.tag_name or "未设置位号" }} ·
+                                {{ meter.unit_name }}
+                            </p>
+                        </div>
+                        {% if meter.reading_id %}
+                            <div class="calculated-quantity">
+                                <span>本班量</span>
+                                <strong>{{ meter.shift_quantity }}</strong>
+                                <small>{{ meter.data_unit or "" }}</small>
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <form class="reading-form" method="post"
+                          action="{{ url_for('shift_reading_save', shift_id=shift.shift_id, rel_id=meter.rel_id) }}">
+                        <div class="filter-field">
+                            <label for="previous_{{ meter.rel_id }}">期初表底</label>
+                            <input id="previous_{{ meter.rel_id }}" name="previous_reading"
+                                   type="number" step="any"
+                                   value="{{ meter.previous_reading if meter.previous_reading is not none else (meter.suggested_previous if meter.suggested_previous is not none else '') }}"
+                                   placeholder="期初累计值" required>
+                            {% if meter.reading_id is none and meter.suggested_previous is not none %}
+                                <small>已带入上一班期末表底</small>
+                            {% endif %}
+                        </div>
+                        <div class="filter-field">
+                            <label for="end_{{ meter.rel_id }}">期末表底</label>
+                            <input id="end_{{ meter.rel_id }}" name="end_reading"
+                                   type="number" step="any"
+                                   value="{{ meter.end_reading if meter.end_reading is not none else '' }}"
+                                   placeholder="期末累计值" required>
+                        </div>
+                        <div class="filter-field status-field">
+                            <label for="status_{{ meter.rel_id }}">数据状态</label>
+                            <select id="status_{{ meter.rel_id }}" name="data_status">
+                                <option value="1" {% if meter.data_status != 0 %}selected{% endif %}>正常</option>
+                                <option value="0" {% if meter.data_status == 0 %}selected{% endif %}>异常</option>
+                            </select>
+                        </div>
+                        <button class="primary-button" type="submit">计算并保存</button>
+                    </form>
+                    {% if meter.reading_id %}
+                        <form class="clear-reading" method="post"
+                              action="{{ url_for('shift_reading_delete', shift_id=shift.shift_id, rel_id=meter.rel_id) }}"
+                              onsubmit="return confirm('确定清除这条表底和班量吗？');">
+                            <button class="danger-action" type="submit">清除本条班量</button>
+                        </form>
+                    {% endif %}
+                </article>
+            {% endfor %}
+        </section>
+    {% endif %}
+{% endblock %}

@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_title }} - SMESLAB Web V1.0{% endblock %}
+
+{% block content %}
+    <section class="form-page">
+        <a class="back-link" href="{{ url_for('area_list') }}">
+            ← 返回界区列表
+        </a>
+
+        <div class="form-card">
+            <div class="form-heading">
+                <span class="eyebrow">PM_AREA</span>
+                <h1>{{ page_title }}</h1>
+                <p>{{ form_description }}</p>
+            </div>
+
+            <form method="post">
+                <div class="form-group">
+                    <label for="area_code">界区编码</label>
+                    <input id="area_code"
+                           name="area_code"
+                           maxlength="50"
+                           value="{{ form_data.area_code }}"
+                           placeholder="例如：AREA004"
+                           required>
+                    <small>用于系统识别，建议使用大写英文和数字。</small>
+                </div>
+
+                <div class="form-group">
+                    <label for="area_name">界区名称</label>
+                    <input id="area_name"
+                           name="area_name"
+                           maxlength="100"
+                           value="{{ form_data.area_name }}"
+                           placeholder="例如：储运部"
+                           required>
+                </div>
+
+                <div class="form-group">
+                    <label for="status">状态</label>
+                    <select id="status" name="status">
+                        <option value="1"
+                            {% if form_data.status == "1" %}selected{% endif %}>
+                            启用
+                        </option>
+                        <option value="0"
+                            {% if form_data.status == "0" %}selected{% endif %}>
+                            停用
+                        </option>
+                    </select>
+                </div>
+
+                <div class="form-actions">
+                    <a class="secondary-button"
+                       href="{{ url_for('area_list') }}">取消</a>
+                    <button class="primary-button" type="submit">
+                        {{ submit_label }}
+                    </button>
+                </div>
+            </form>
+        </div>
+    </section>
+{% endblock %}

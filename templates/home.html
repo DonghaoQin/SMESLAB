@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+
+{% block title %}首页 - SMESLAB Web V1.0{% endblock %}
+
+{% block content %}
+    <section class="home-header">
+        <div>
+            <span class="eyebrow">SMESLAB WEB V1.0</span>
+            <h1>Oracle MES 实验系统</h1>
+            <p>SMESLAB@FREEPDB1 · 工厂模型与进出厂计量</p>
+        </div>
+        <div class="home-status">
+            <span class="system-state">
+                <i class="health-dot"></i>
+                Oracle {{ summary.database_status }}
+            </span>
+            <span class="system-state">
+                触发器 {{ summary.trigger_status }}
+            </span>
+        </div>
+    </section>
+
+    <section class="compact-summary" aria-label="数据概览">
+        <article>
+            <span>工厂模型</span>
+            <strong>{{ summary.area_count }} <small>界区</small></strong>
+            <b>{{ summary.unit_count }} 个装置</b>
+        </article>
+        <article>
+            <span>仪表数据</span>
+            <strong>{{ summary.point_count }} <small>测量点</small></strong>
+            <b>{{ summary.data_count }} 条采集值</b>
+        </article>
+        <article>
+            <span>进出厂计量</span>
+            <strong>{{ summary.inout_count }} <small>业务点</small></strong>
+            <b>{{ summary.relation_count }} 条仪表关系</b>
+        </article>
+        <article>
+            <span>班量业务</span>
+            <strong>{{ summary.shift_count }} <small>班次</small></strong>
+            <b>表底自动计算班量</b>
+        </article>
+    </section>
+
+    <section class="compact-flow" aria-label="业务链路">
+        <span>业务链路</span>
+        <a href="{{ url_for('area_list') }}">界区</a><i>→</i>
+        <a href="{{ url_for('unit_list') }}">装置</a><i>→</i>
+        <a href="{{ url_for('measure_point_list') }}">测量点</a><i>→</i>
+        <a href="{{ url_for('point_data_list') }}">采集值</a><i>→</i>
+        <a href="{{ url_for('inout_point_list') }}">进出厂点</a><i>→</i>
+        <a href="{{ url_for('meter_relation_list') }}">仪表关系</a><i>→</i>
+        <a href="{{ url_for('shift_list') }}">班量</a>
+    </section>
+
+    <section class="home-content-grid">
+        <div class="home-business-panel">
+            <div class="compact-heading">
+                <div>
+                    <span class="eyebrow">BUSINESS</span>
+                    <h2>常用功能</h2>
+                </div>
+                {% if summary.points_without_data > 0 %}
+                    <a class="attention-link" href="{{ url_for('measure_point_list') }}">
+                        {{ summary.points_without_data }} 个测量点暂无数据
+                    </a>
+                {% endif %}
+            </div>
+
+            <div class="quick-entry-grid">
+                <a href="{{ url_for('area_list') }}">
+                    <b>01</b><span><strong>界区管理</strong><small>PM_AREA 主数据</small></span><i>›</i>
+                </a>
+                <a href="{{ url_for('unit_list') }}">
+                    <b>02</b><span><strong>装置管理</strong><small>触发器校验界区</small></span><i>›</i>
+                </a>
+                <a href="{{ url_for('measure_point_list') }}">
+                    <b>03</b><span><strong>测量点</strong><small>位号与装置关系</small></span><i>›</i>
+                </a>
+                <a href="{{ url_for('point_data_list') }}">
+                    <b>04</b><span><strong>采集数据</strong><small>录入与修正仪表值</small></span><i>›</i>
+                </a>
+                <a href="{{ url_for('inout_point_list') }}">
+                    <b>05</b><span><strong>进出厂计量</strong><small>业务点与有效期关系</small></span><i>›</i>
+                </a>
+                <a href="{{ url_for('shift_list') }}">
+                    <b>06</b><span><strong>班量管理</strong><small>表底与收付班量</small></span><i>›</i>
+                </a>
+            </div>
+        </div>
+
+        <aside class="home-tools-panel">
+            <div class="compact-heading">
+                <div>
+                    <span class="eyebrow">SYSTEM</span>
+                    <h2>系统工具</h2>
+                </div>
+            </div>
+            <a class="tool-entry" href="{{ url_for('operation_log_list') }}">
+                <span><strong>操作日志</strong><small>查询成功和失败记录</small></span><i>›</i>
+            </a>
+            <a class="tool-entry accent" href="{{ url_for('database_lab') }}">
+                <span><strong>数据库实验</strong><small>ORA-01403 / ORA-04088</small></span><i>›</i>
+            </a>
+        </aside>
+    </section>
+{% endblock %}

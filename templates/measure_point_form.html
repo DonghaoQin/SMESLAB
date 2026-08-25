@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_title }} - SMESLAB Web V1.0{% endblock %}
+
+{% block content %}
+    <section class="form-page">
+        <a class="back-link" href="{{ url_for('measure_point_list') }}">
+            ← 返回测量点列表
+        </a>
+
+        <div class="form-card">
+            <div class="form-heading">
+                <span class="eyebrow">PM_MEASURE_POINT</span>
+                <h1>{{ page_title }}</h1>
+                <p>{{ form_description }}</p>
+            </div>
+
+            {% if not unit_options %}
+                <div class="message warning">
+                    当前没有可选装置，请先完成界区和装置主数据维护。
+                </div>
+            {% endif %}
+
+            <form method="post">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="point_code">测量点编码</label>
+                        <input id="point_code"
+                               name="point_code"
+                               maxlength="50"
+                               value="{{ form_data.point_code }}"
+                               placeholder="例如：P003"
+                               required>
+                    </div>
+                    <div class="form-group">
+                        <label for="status">状态</label>
+                        <select id="status" name="status">
+                            <option value="1" {% if form_data.status == "1" %}selected{% endif %}>启用</option>
+                            <option value="0" {% if form_data.status == "0" %}selected{% endif %}>停用</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="point_name">测量点名称</label>
+                    <input id="point_name"
+                           name="point_name"
+                           maxlength="100"
+                           value="{{ form_data.point_name }}"
+                           placeholder="例如：反应器出口压力"
+                           required>
+                </div>
+
+                <div class="form-group">
+                    <label for="unit_id">所属装置</label>
+                    <select id="unit_id" name="unit_id" required>
+                        {% for unit in unit_options %}
+                            <option value="{{ unit.unit_id }}"
+                                {% if form_data.unit_id == unit.unit_id|string %}selected{% endif %}>
+                                {{ unit.area_name }} / {{ unit.unit_code }} · {{ unit.unit_name }}
+                                {% if unit.status == 0 %}（已停用）{% endif %}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="tag_name">仪表位号</label>
+                        <input id="tag_name"
+                               name="tag_name"
+                               maxlength="100"
+                               value="{{ form_data.tag_name }}"
+                               placeholder="例如：PI_301">
+                    </div>
+                    <div class="form-group">
+                        <label for="data_unit">计量单位</label>
+                        <input id="data_unit"
+                               name="data_unit"
+                               maxlength="20"
+                               value="{{ form_data.data_unit }}"
+                               placeholder="例如：MPa">
+                    </div>
+                </div>
+
+                <div class="trigger-note">
+                    <strong>业务位置链路</strong>
+                    <span>界区 → 装置 → 测量点 → 仪表位号</span>
+                </div>
+
+                <div class="form-actions">
+                    <a class="secondary-button" href="{{ url_for('measure_point_list') }}">取消</a>
+                    <button class="primary-button"
+                            type="submit"
+                            {% if not unit_options %}disabled{% endif %}>
+                        {{ submit_label }}
+                    </button>
+                </div>
+            </form>
+        </div>
+    </section>
+{% endblock %}

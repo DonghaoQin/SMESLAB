@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_title }} - SMESLAB Web V1.0{% endblock %}
+
+{% block content %}
+    <section class="form-page">
+        <a class="back-link" href="{{ url_for('inout_point_list') }}">← 返回进出厂点</a>
+        <div class="form-card">
+            <div class="form-heading">
+                <span class="eyebrow">PM_INOUT_POINT</span>
+                <h1>{{ page_title }}</h1>
+                <p>{{ form_description }}</p>
+            </div>
+
+            {% if not area_options %}
+                <div class="message warning">没有可选界区，请先维护界区主数据。</div>
+            {% endif %}
+
+            <form method="post">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="inout_code">进出厂点编码</label>
+                        <input id="inout_code" name="inout_code" maxlength="50"
+                               value="{{ form_data.inout_code }}" placeholder="例如：IN001" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="status">状态</label>
+                        <select id="status" name="status">
+                            <option value="1" {% if form_data.status == "1" %}selected{% endif %}>启用</option>
+                            <option value="0" {% if form_data.status == "0" %}selected{% endif %}>停用</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="inout_name">进出厂点名称</label>
+                    <input id="inout_name" name="inout_name" maxlength="100"
+                           value="{{ form_data.inout_name }}" placeholder="例如：原料油进厂点" required>
+                </div>
+
+                <div class="form-grid equal">
+                    <div class="form-group">
+                        <label for="area_id">所属界区</label>
+                        <select id="area_id" name="area_id" required>
+                            {% for area in area_options %}
+                                <option value="{{ area.area_id }}"
+                                    {% if form_data.area_id == area.area_id|string %}selected{% endif %}>
+                                    {{ area.area_code }} · {{ area.area_name }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="direction">收付方向</label>
+                        <select id="direction" name="direction">
+                            <option value="IN" {% if form_data.direction == "IN" %}selected{% endif %}>进厂 / 收入</option>
+                            <option value="OUT" {% if form_data.direction == "OUT" %}selected{% endif %}>出厂 / 付出</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="material_name">物料名称</label>
+                    <input id="material_name" name="material_name" maxlength="100"
+                           value="{{ form_data.material_name }}" placeholder="例如：原料油">
+                </div>
+
+                <div class="trigger-note">
+                    <strong>业务含义</strong>
+                    <span>进出厂点定义业务对象；实际计量仪表在下一步通过有效期关系绑定。</span>
+                </div>
+
+                <div class="form-actions">
+                    <a class="secondary-button" href="{{ url_for('inout_point_list') }}">取消</a>
+                    <button class="primary-button" type="submit"
+                            {% if not area_options %}disabled{% endif %}>{{ submit_label }}</button>
+                </div>
+            </form>
+        </div>
+    </section>
+{% endblock %}

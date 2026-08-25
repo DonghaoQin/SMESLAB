@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block title %}班量管理 - SMESLAB Web V1.0{% endblock %}
+
+{% block content %}
+    <section class="page-heading">
+        <div>
+            <span class="eyebrow">SHIFT METERING</span>
+            <h1>班量管理</h1>
+            <p>根据班次内有效的仪表关系录入表底并计算收付班量</p>
+        </div>
+        <a class="primary-button" href="{{ url_for('shift_create') }}">＋ 新增班次</a>
+    </section>
+
+    <section class="shift-grid">
+        {% for shift in shifts %}
+            <article class="shift-card">
+                <div class="shift-card-head">
+                    <div>
+                        <span class="eyebrow">{{ shift.shift_code }}</span>
+                        <h2>{{ shift.shift_name }}</h2>
+                    </div>
+                    {% if shift.status == 1 %}
+                        <span class="status-tag enabled">启用</span>
+                    {% else %}
+                        <span class="status-tag disabled">停用</span>
+                    {% endif %}
+                </div>
+                <div class="shift-period">
+                    <strong>{{ shift.start_time.strftime("%Y-%m-%d %H:%M") }}</strong>
+                    <span>至</span>
+                    <strong>{{ shift.end_time.strftime("%Y-%m-%d %H:%M") }}</strong>
+                </div>
+                <div class="shift-totals">
+                    <div><span>进厂班量</span><strong>{{ shift.in_quantity }}</strong></div>
+                    <div><span>出厂班量</span><strong>{{ shift.out_quantity }}</strong></div>
+                    <div><span>已录仪表</span><strong>{{ shift.reading_count }}</strong></div>
+                </div>
+                <div class="shift-actions">
+                    <a class="primary-button" href="{{ url_for('shift_reading_list', shift_id=shift.shift_id) }}">进入班量</a>
+                    <a class="secondary-button" href="{{ url_for('shift_edit', shift_id=shift.shift_id) }}">编辑</a>
+                    <form class="inline-form" method="post"
+                          action="{{ url_for('shift_delete', shift_id=shift.shift_id) }}"
+                          onsubmit="return confirm('确定删除这个班次吗？已有班量时系统会阻止删除。');">
+                        <button class="danger-action" type="submit">删除</button>
+                    </form>
+                </div>
+            </article>
+        {% else %}
+            <div class="empty-panel">
+                <h2>尚未建立班次</h2>
+                <p>先建立班次，再由系统按有效期匹配进出厂计量仪表。</p>
+                <a class="primary-button" href="{{ url_for('shift_create') }}">建立第一个班次</a>
+            </div>
+        {% endfor %}
+    </section>
+{% endblock %}

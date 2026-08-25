@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block title %}界区管理 - SMESLAB Web V1.0{% endblock %}
+
+{% block content %}
+    <section class="page-heading">
+        <div>
+            <span class="eyebrow">MASTER DATA</span>
+            <h1>界区管理</h1>
+            <p>维护 SMESLAB.PM_AREA 界区主数据</p>
+        </div>
+        <a class="primary-button" href="{{ url_for('area_create') }}">
+            ＋ 新增界区
+        </a>
+    </section>
+
+    <section class="table-card">
+        <div class="table-summary">
+            <span>共 {{ areas|length }} 条界区记录</span>
+            <small>数据来自 Oracle FREEPDB1</small>
+        </div>
+
+        <div class="table-scroll">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>界区编码</th>
+                        <th>界区名称</th>
+                        <th>状态</th>
+                        <th>创建时间</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for area in areas %}
+                        <tr>
+                            <td class="id-cell">{{ area.area_id }}</td>
+                            <td><strong>{{ area.area_code }}</strong></td>
+                            <td>{{ area.area_name }}</td>
+                            <td>
+                                {% if area.status == 1 %}
+                                    <span class="status-tag enabled">启用</span>
+                                {% else %}
+                                    <span class="status-tag disabled">停用</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {{ area.create_time.strftime(
+                                    "%Y-%m-%d %H:%M:%S"
+                                ) }}
+                            </td>
+                            <td>
+                                <div class="table-actions">
+                                    <a class="table-action"
+                                       href="{{ url_for(
+                                           'area_edit',
+                                           area_id=area.area_id
+                                       ) }}">编辑</a>
+                                    <form class="inline-form"
+                                          method="post"
+                                          action="{{ url_for(
+                                              'area_delete',
+                                              area_id=area.area_id
+                                          ) }}"
+                                          onsubmit="return confirm(
+                                              '确定删除这个界区吗？'
+                                          );">
+                                        <button class="danger-action"
+                                                type="submit">删除</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    {% else %}
+                        <tr>
+                            <td class="empty-row" colspan="6">
+                                暂无界区数据
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+{% endblock %}

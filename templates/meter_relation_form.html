@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_title }} - SMESLAB Web V1.0{% endblock %}
+
+{% block content %}
+    <section class="form-page">
+        <a class="back-link" href="{{ url_for('meter_relation_list', inout_id=form_data.inout_id) }}">← 返回仪表关系</a>
+        <div class="form-card">
+            <div class="form-heading">
+                <span class="eyebrow">PM_INOUT_METER_REL</span>
+                <h1>{{ page_title }}</h1>
+                <p>{{ form_description }}</p>
+            </div>
+
+            {% if not inout_options or not point_options %}
+                <div class="message warning">请先建立启用的进出厂点和测量点。</div>
+            {% endif %}
+
+            <form method="post">
+                <div class="form-group">
+                    <label for="inout_id">进出厂点</label>
+                    <select id="inout_id" name="inout_id" required>
+                        {% for point in inout_options %}
+                            <option value="{{ point.inout_id }}"
+                                {% if form_data.inout_id == point.inout_id|string %}selected{% endif %}>
+                                {{ point.inout_code }} · {{ point.inout_name }} / {{ point.area_name }}
+                                {% if point.status == 0 %}（已停用）{% endif %}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="point_id">计量测量点 / 仪表位号</label>
+                    <select id="point_id" name="point_id" required>
+                        {% for point in point_options %}
+                            <option value="{{ point.point_id }}"
+                                {% if form_data.point_id == point.point_id|string %}selected{% endif %}>
+                                {{ point.unit_code }} / {{ point.point_code }} · {{ point.point_name }}
+                                {% if point.tag_name %}（{{ point.tag_name }}）{% endif %}
+                                {% if point.status == 0 %}（已停用）{% endif %}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-grid equal">
+                    <div class="form-group">
+                        <label for="meter_order">计量通道</label>
+                        <input id="meter_order" name="meter_order" type="number" min="1" max="99"
+                               value="{{ form_data.meter_order }}" required>
+                        <small>同一进出厂点可有多个并行通道。</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="status">关系状态</label>
+                        <select id="status" name="status">
+                            <option value="1" {% if form_data.status == "1" %}selected{% endif %}>启用</option>
+                            <option value="0" {% if form_data.status == "0" %}selected{% endif %}>停用</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-grid equal">
+                    <div class="form-group">
+                        <label for="effective_from">生效时间</label>
+                        <input id="effective_from" name="effective_from" type="datetime-local"
+                               value="{{ form_data.effective_from }}" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="effective_to">失效时间</label>
+                        <input id="effective_to" name="effective_to" type="datetime-local"
+                               value="{{ form_data.effective_to }}">
+                        <small>不填写表示长期有效。</small>
+                    </div>
+                </div>
+
+                <section class="boundary-note inline-note">
+                    <strong>防止重复关系</strong>
+                    <span>同一进出厂点、同一计量通道的启用关系不能发生时间重叠。</span>
+                </section>
+
+                <div class="form-actions">
+                    <a class="secondary-button" href="{{ url_for('meter_relation_list', inout_id=form_data.inout_id) }}">取消</a>
+                    <button class="primary-button" type="submit"
+                            {% if not inout_options or not point_options %}disabled{% endif %}>{{ submit_label }}</button>
+                </div>
+            </form>
+        </div>
+    </section>
+{% endblock %}

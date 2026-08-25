@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+
+{% block title %}操作日志 - SMESLAB Web V1.0{% endblock %}
+
+{% block content %}
+    <section class="page-heading">
+        <div>
+            <span class="eyebrow">AUDIT TRAIL</span>
+            <h1>操作日志</h1>
+            <p>追踪谁在什么时候修改了什么，以及 Oracle 返回的失败信息</p>
+        </div>
+    </section>
+
+    <form class="filter-card compact" method="get">
+        <div class="filter-field">
+            <label for="module">业务模块</label>
+            <select id="module" name="module">
+                <option value="">全部模块</option>
+                {% for module in module_options %}
+                    <option value="{{ module }}" {% if selected_module == module %}selected{% endif %}>
+                        {{ module }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="filter-field">
+            <label for="result">执行结果</label>
+            <select id="result" name="result">
+                <option value="">全部结果</option>
+                <option value="SUCCESS" {% if selected_result == "SUCCESS" %}selected{% endif %}>成功</option>
+                <option value="FAILED" {% if selected_result == "FAILED" %}selected{% endif %}>失败</option>
+            </select>
+        </div>
+        <div class="filter-actions">
+            <button class="primary-button" type="submit">查询</button>
+            <a class="secondary-button" href="{{ url_for('operation_log_list') }}">重置</a>
+        </div>
+    </form>
+
+    <section class="table-card">
+        <div class="table-summary">
+            <span>显示最近 {{ logs|length }} 条操作记录</span>
+            <small>APP_OPERATION_LOG</small>
+        </div>
+        <div class="table-scroll">
+            <table class="data-table log-table">
+                <thead>
+                    <tr>
+                        <th>时间</th>
+                        <th>用户</th>
+                        <th>模块 / 动作</th>
+                        <th>业务键</th>
+                        <th>内容</th>
+                        <th>结果</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for log in logs %}
+                        <tr>
+                            <td>{{ log.create_time.strftime("%Y-%m-%d %H:%M:%S") }}</td>
+                            <td>{{ log.username }}</td>
+                            <td>
+                                <strong>{{ log.module_name }}</strong>
+                                <small class="cell-subtext">{{ log.action_name }}</small>
+                            </td>
+                            <td>{{ log.business_key or "-" }}</td>
+                            <td class="detail-cell">
+                                {{ log.detail_text or "-" }}
+                                {% if log.error_message %}
+                                    <details class="error-details">
+                                        <summary>查看 Oracle 异常</summary>
+                                        <pre>{{ log.error_message }}</pre>
+                                    </details>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if log.result_status == "SUCCESS" %}
+                                    <span class="status-tag enabled">成功</span>
+                                {% else %}
+                                    <span class="status-tag disabled">失败</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% else %}
+                        <tr>
+                            <td class="empty-row" colspan="6">暂无操作日志</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+{% endblock %}

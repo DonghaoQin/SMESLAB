@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+
+{% block title %}仪表关系 - SMESLAB Web V1.0{% endblock %}
+
+{% block content %}
+    <section class="page-heading">
+        <div>
+            <span class="eyebrow">EFFECTIVE METER RELATION</span>
+            <h1>仪表关系</h1>
+            <p>决定某个班次应显示哪些进出厂计量仪表</p>
+        </div>
+        <a class="primary-button" href="{{ url_for('meter_relation_create', inout_id=selected_inout_id) }}">
+            ＋ 新增仪表关系
+        </a>
+    </section>
+
+    <nav class="section-tabs" aria-label="进出厂计量子菜单">
+        <a href="{{ url_for('inout_point_list') }}">进出厂点</a>
+        <a class="active" href="{{ url_for('meter_relation_list') }}">仪表关系</a>
+    </nav>
+
+    <form class="filter-card compact" method="get">
+        <div class="filter-field wide">
+            <label for="inout_id">进出厂点</label>
+            <select id="inout_id" name="inout_id">
+                <option value="">全部进出厂点</option>
+                {% for point in inout_options %}
+                    <option value="{{ point.inout_id }}"
+                        {% if selected_inout_id == point.inout_id|string %}selected{% endif %}>
+                        {{ point.inout_code }} · {{ point.inout_name }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="filter-actions">
+            <button class="primary-button" type="submit">查询</button>
+            <a class="secondary-button" href="{{ url_for('meter_relation_list') }}">重置</a>
+        </div>
+    </form>
+
+    <section class="boundary-note">
+        <strong>班次边界规则</strong>
+        <span>只要关系有效期与班次时间有交集，该仪表就参与本班次。旧关系失效时间应设置为切换班次的开始时间。</span>
+    </section>
+
+    <section class="table-card">
+        <div class="table-summary">
+            <span>共 {{ relations|length }} 条仪表关系</span>
+            <small>PM_INOUT_METER_REL</small>
+        </div>
+        <div class="table-scroll">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>进出厂点</th>
+                        <th>通道</th>
+                        <th>测量点 / 位号</th>
+                        <th>业务位置</th>
+                        <th>有效期</th>
+                        <th>状态</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for relation in relations %}
+                        <tr>
+                            <td>
+                                <strong>{{ relation.inout_code }}</strong>
+                                <small class="cell-subtext">{{ relation.inout_name }}</small>
+                            </td>
+                            <td>第 {{ relation.meter_order }} 通道</td>
+                            <td>
+                                {{ relation.point_code }} · {{ relation.point_name }}
+                                <small class="cell-subtext">{{ relation.tag_name or "未设置位号" }}</small>
+                            </td>
+                            <td>
+                                {{ relation.unit_code }} · {{ relation.unit_name }}
+                                <small class="cell-subtext">{{ relation.area_name }}</small>
+                            </td>
+                            <td>
+                                {{ relation.effective_from.strftime("%Y-%m-%d %H:%M") }}
+                                <small class="cell-subtext">
+                                    至 {{ relation.effective_to.strftime("%Y-%m-%d %H:%M") if relation.effective_to else "长期有效" }}
+                                </small>
+                            </td>
+                            <td>
+                                {% if relation.is_current %}
+                                    <span class="status-tag enabled">当前有效</span>
+                                {% elif relation.status == 0 %}
+                                    <span class="status-tag disabled">已停用</span>
+                                {% else %}
+                                    <span class="status-tag neutral">非当前期</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="table-actions">
+                                    <a class="table-action" href="{{ url_for('meter_relation_edit', rel_id=relation.rel_id) }}">编辑</a>
+                                    <form class="inline-form" method="post"
+                                          action="{{ url_for('meter_relation_delete', rel_id=relation.rel_id) }}"
+                                          onsubmit="return confirm('确定删除这条仪表关系吗？已有班量读数时系统会阻止删除。');">
+                                        <button class="danger-action" type="submit">删除</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    {% else %}
+                        <tr><td class="empty-row" colspan="7">尚未建立仪表关系</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+{% endblock %}

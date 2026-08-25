@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>登录 - SMESLAB Web V1.0</title>
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="login-page">
+    <main class="login-layout">
+        <section class="login-intro">
+            <span class="eyebrow">LOCAL MES LAB</span>
+            <h1>把页面操作<br>送进真实 Oracle</h1>
+            <p>
+                使用 Flask、python-oracledb 与 Oracle 26ai Free，
+                学习主数据维护、触发器和数据库异常定位。
+            </p>
+            <div class="login-feature-list">
+                <span>PM_AREA 界区管理</span>
+                <span>PM_UNIT 装置管理</span>
+                <span>PM_UNIT_TR_NEW 故障实验</span>
+            </div>
+        </section>
+
+        <section class="login-card">
+            <div class="system-mark">SM</div>
+            <h2>登录 SMESLAB</h2>
+            <p class="muted">本地 MES 实验系统 V1.0</p>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% for category, message in messages %}
+                    <div class="message {{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endwith %}
+
+            <form method="post">
+                <label for="username">用户名</label>
+                <input id="username"
+                       name="username"
+                       type="text"
+                       autocomplete="username"
+                       required
+                       autofocus>
+
+                <label for="password">密码</label>
+                <input id="password"
+                       name="password"
+                       type="password"
+                       autocomplete="current-password"
+                       required>
+
+                <button class="login-button" type="submit">登录系统</button>
+            </form>
+
+            <p class="login-note">仅用于本机学习环境</p>
+        </section>
+    </main>
+</body>
+</html>

@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_title }} - SMESLAB Web V1.0{% endblock %}
+
+{% block content %}
+    <section class="form-page">
+        <a class="back-link" href="{{ url_for('unit_list') }}">
+            ← 返回装置列表
+        </a>
+
+        <div class="form-card">
+            <div class="form-heading">
+                <span class="eyebrow">PM_UNIT</span>
+                <h1>{{ page_title }}</h1>
+                <p>{{ form_description }}</p>
+            </div>
+
+            {% if not area_options %}
+                <div class="message warning">
+                    当前没有已启用的界区，请先到界区管理中新增或启用界区。
+                </div>
+            {% endif %}
+
+            <form method="post">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="unit_code">装置编码</label>
+                        <input id="unit_code"
+                               name="unit_code"
+                               maxlength="50"
+                               value="{{ form_data.unit_code }}"
+                               placeholder="例如：UNIT004"
+                               required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="status">状态</label>
+                        <select id="status" name="status">
+                            <option value="1"
+                                {% if form_data.status == "1" %}selected{% endif %}>
+                                启用
+                            </option>
+                            <option value="0"
+                                {% if form_data.status == "0" %}selected{% endif %}>
+                                停用
+                            </option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="unit_name">装置名称</label>
+                    <input id="unit_name"
+                           name="unit_name"
+                           maxlength="100"
+                           value="{{ form_data.unit_name }}"
+                           placeholder="例如：四加氢装置"
+                           required>
+                </div>
+
+                <div class="form-group">
+                    <label for="area_name">所属界区</label>
+                    <select id="area_name"
+                            name="area_name"
+                            {% if not area_options %}disabled{% endif %}
+                            required>
+                        {% for area in area_options %}
+                            <option value="{{ area.area_name }}"
+                                {% if form_data.area_name == area.area_name %}selected{% endif %}>
+                                {{ area.area_code }} · {{ area.area_name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                    <small>
+                        列表仅显示启用界区；保存时 Oracle 触发器会再次校验。
+                    </small>
+                </div>
+
+                <div class="trigger-note">
+                    <strong>真实数据库链路</strong>
+                    <span>页面保存 → INSERT / UPDATE PM_UNIT → PM_UNIT_TR_NEW</span>
+                </div>
+
+                <div class="form-actions">
+                    <a class="secondary-button"
+                       href="{{ url_for('unit_list') }}">取消</a>
+                    <button class="primary-button"
+                            type="submit"
+                            {% if not area_options %}disabled{% endif %}>
+                        {{ submit_label }}
+                    </button>
+                </div>
+            </form>
+        </div>
+    </section>
+{% endblock %}

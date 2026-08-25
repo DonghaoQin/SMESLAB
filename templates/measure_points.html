@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+
+{% block title %}测量点管理 - SMESLAB Web V1.0{% endblock %}
+
+{% block content %}
+    <section class="page-heading">
+        <div>
+            <span class="eyebrow">MEASUREMENT MODEL</span>
+            <h1>测量点管理</h1>
+            <p>装置 → 测量点 → 仪表位号 → 采集数据</p>
+        </div>
+        <div class="heading-actions">
+            <a class="secondary-button" href="{{ url_for('point_data_create') }}">
+                录入采集值
+            </a>
+            <a class="primary-button" href="{{ url_for('measure_point_create') }}">
+                ＋ 新增测量点
+            </a>
+        </div>
+    </section>
+
+    <form class="filter-card" method="get">
+        <div class="filter-field wide">
+            <label for="keyword">快速查找</label>
+            <input id="keyword"
+                   name="keyword"
+                   value="{{ keyword }}"
+                   placeholder="测量点编码、名称或仪表位号">
+        </div>
+        <div class="filter-field">
+            <label for="unit_id">所属装置</label>
+            <select id="unit_id" name="unit_id">
+                <option value="">全部装置</option>
+                {% for unit in unit_options %}
+                    <option value="{{ unit.unit_id }}"
+                        {% if selected_unit_id == unit.unit_id|string %}selected{% endif %}>
+                        {{ unit.unit_code }} · {{ unit.unit_name }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="filter-actions">
+            <button class="primary-button" type="submit">查询</button>
+            <a class="secondary-button" href="{{ url_for('measure_point_list') }}">
+                重置
+            </a>
+        </div>
+    </form>
+
+    <section class="table-card">
+        <div class="table-summary">
+            <span>共 {{ points|length }} 个测量点</span>
+            <small>数据来自 PM_MEASURE_POINT / PM_POINT_DATA</small>
+        </div>
+        <div class="table-scroll">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>测量点</th>
+                        <th>业务位置</th>
+                        <th>仪表位号</th>
+                        <th>最新值</th>
+                        <th>数据量</th>
+                        <th>状态</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for point in points %}
+                        <tr>
+                            <td>
+                                <strong>{{ point.point_code }}</strong>
+                                <small class="cell-subtext">{{ point.point_name }}</small>
+                            </td>
+                            <td>
+                                {{ point.unit_code }} · {{ point.unit_name }}
+                                <small class="cell-subtext">{{ point.area_name }}</small>
+                            </td>
+                            <td>{{ point.tag_name or "未设置" }}</td>
+                            <td>
+                                {% if point.latest_time %}
+                                    <strong>
+                                        {{ point.latest_value }} {{ point.data_unit or "" }}
+                                    </strong>
+                                    <small class="cell-subtext">
+                                        {{ point.latest_time.strftime("%Y-%m-%d %H:%M") }}
+                                        {% if point.latest_status == 0 %}
+                                            · <span class="text-danger">异常</span>
+                                        {% endif %}
+                                    </small>
+                                {% else %}
+                                    <span class="muted">暂无数据</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ point.data_count }} 条</td>
+                            <td>
+                                {% if point.status == 1 %}
+                                    <span class="status-tag enabled">启用</span>
+                                {% else %}
+                                    <span class="status-tag disabled">停用</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="table-actions">
+                                    <a class="table-action"
+                                       href="{{ url_for('point_data_list', point_id=point.point_id) }}">
+                                        数据
+                                    </a>
+                                    <a class="table-action"
+                                       href="{{ url_for('measure_point_edit', point_id=point.point_id) }}">
+                                        编辑
+                                    </a>
+                                    <form class="inline-form"
+                                          method="post"
+                                          action="{{ url_for('measure_point_delete', point_id=point.point_id) }}"
+                                          onsubmit="return confirm('确定删除这个测量点吗？已有采集数据时系统会阻止删除。');">
+                                        <button class="danger-action" type="submit">删除</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    {% else %}
+                        <tr>
+                            <td class="empty-row" colspan="7">没有符合条件的测量点</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+{% endblock %}

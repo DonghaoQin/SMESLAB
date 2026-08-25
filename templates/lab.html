@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+
+{% block title %}数据库实验 - SMESLAB Web V1.0{% endblock %}
+
+{% block content %}
+    <section class="page-heading">
+        <div>
+            <span class="eyebrow">ORACLE FAILURE LAB</span>
+            <h1>数据库异常实验</h1>
+            <p>从页面真实触发 PM_UNIT_TR_NEW，并显示 Oracle 原始异常链</p>
+        </div>
+    </section>
+
+    <section class="lab-grid">
+        <article class="lab-card">
+            <div class="card-heading">
+                <div>
+                    <span class="eyebrow">TRIGGER STATUS</span>
+                    <h2>触发器状态</h2>
+                </div>
+                {% if trigger and trigger.enabled_status == "ENABLED" %}
+                    <span class="status-tag enabled">ENABLED</span>
+                {% else %}
+                    <span class="status-tag disabled">不可用</span>
+                {% endif %}
+            </div>
+
+            {% if trigger %}
+                <dl class="metadata-list">
+                    <div>
+                        <dt>名称</dt>
+                        <dd>{{ trigger.name }}</dd>
+                    </div>
+                    <div>
+                        <dt>对象状态</dt>
+                        <dd>{{ trigger.object_status }}</dd>
+                    </div>
+                    <div>
+                        <dt>触发事件</dt>
+                        <dd>{{ trigger.event }}</dd>
+                    </div>
+                    <div>
+                        <dt>类型</dt>
+                        <dd>{{ trigger.type }}</dd>
+                    </div>
+                </dl>
+            {% else %}
+                <div class="empty-state">没有找到 PM_UNIT_TR_NEW</div>
+            {% endif %}
+
+            {% if compile_errors %}
+                <div class="compile-errors">
+                    {% for error in compile_errors %}
+                        <p>
+                            第 {{ error.line }} 行，第 {{ error.position }} 列：
+                            {{ error.text }}
+                        </p>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p class="validation-ok">✓ 当前没有触发器编译错误</p>
+            {% endif %}
+        </article>
+
+        <article class="lab-card">
+            <span class="eyebrow">CONTROLLED TEST</span>
+            <h2>制造无效界区写入</h2>
+            <p class="muted">
+                点击执行后会尝试写入不存在的界区。无论成功或失败，
+                本页面都会回滚事务，不留下测试装置。
+            </p>
+
+            <form method="post">
+                <div class="form-group">
+                    <label for="unit_code">测试装置编码</label>
+                    <input id="unit_code"
+                           name="unit_code"
+                           maxlength="50"
+                           value="{{ form_data.unit_code }}"
+                           required>
+                </div>
+
+                <div class="form-group">
+                    <label for="unit_name">测试装置名称</label>
+                    <input id="unit_name"
+                           name="unit_name"
+                           maxlength="100"
+                           value="{{ form_data.unit_name }}"
+                           required>
+                </div>
+
+                <div class="form-group">
+                    <label for="area_name">无效界区名称</label>
+                    <input id="area_name"
+                           name="area_name"
+                           maxlength="100"
+                           value="{{ form_data.area_name }}"
+                           required>
+                </div>
+
+                <button class="danger-button" type="submit">
+                    执行故障实验
+                </button>
+            </form>
+        </article>
+    </section>
+
+    {% if lab_error %}
+        <section class="error-console">
+            <div class="console-heading">
+                <div>
+                    <span class="eyebrow">ORACLE RAW ERROR</span>
+                    <h2>数据库返回的原始异常</h2>
+                </div>
+                <span class="console-badge">已回滚</span>
+            </div>
+            <pre>{{ lab_error }}</pre>
+        </section>
+    {% endif %}
+
+    <section class="flow-panel">
+        <span>页面提交</span>
+        <b>→</b>
+        <span>INSERT PM_UNIT</span>
+        <b>→</b>
+        <span>PM_UNIT_TR_NEW</span>
+        <b>→</b>
+        <span>SELECT INTO 找不到界区</span>
+        <b>→</b>
+        <span>ORA-01403 + ORA-04088</span>
+    </section>
+{% endblock %}

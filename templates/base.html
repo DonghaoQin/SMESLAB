@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}SMESLAB Web V1.0{% endblock %}</title>
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <header class="app-header">
+        <a class="brand" href="{{ url_for('home') }}">
+            <span class="brand-mark">SM</span>
+            <span>
+                <strong>SMESLAB Web</strong>
+                <small>Oracle MES 实验系统</small>
+            </span>
+        </a>
+
+        <nav class="main-nav" aria-label="系统导航">
+            <a class="nav-link{% if active_page == 'home' %} active{% endif %}"
+               href="{{ url_for('home') }}">首页</a>
+            <a class="nav-link{% if active_page == 'areas' %} active{% endif %}"
+               href="{{ url_for('area_list') }}">界区管理</a>
+            <a class="nav-link{% if active_page == 'units' %} active{% endif %}"
+               href="{{ url_for('unit_list') }}">装置管理</a>
+            <a class="nav-link{% if active_page == 'points' %} active{% endif %}"
+               href="{{ url_for('measure_point_list') }}">测量点</a>
+            <a class="nav-link{% if active_page == 'data' %} active{% endif %}"
+               href="{{ url_for('point_data_list') }}">采集数据</a>
+            <a class="nav-link{% if active_page == 'inout' %} active{% endif %}"
+               href="{{ url_for('inout_point_list') }}">进出厂计量</a>
+            <a class="nav-link{% if active_page == 'shifts' %} active{% endif %}"
+               href="{{ url_for('shift_list') }}">班量</a>
+            <a class="nav-link{% if active_page == 'logs' %} active{% endif %}"
+               href="{{ url_for('operation_log_list') }}">操作日志</a>
+            <a class="nav-link{% if active_page == 'lab' %} active{% endif %}"
+               href="{{ url_for('database_lab') }}">数据库实验</a>
+        </nav>
+
+        <div class="account-area">
+            <span class="account-name">{{ session["username"] }}</span>
+            <form method="post" action="{{ url_for('logout') }}">
+                <button class="logout-button" type="submit">退出</button>
+            </form>
+        </div>
+    </header>
+
+    <main class="app-main">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <div class="message {{ category }}">{{ message }}</div>
+            {% endfor %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </main>
+</body>
+</html>

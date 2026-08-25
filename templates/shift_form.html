@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_title }} - SMESLAB Web V1.0{% endblock %}
+
+{% block content %}
+    <section class="form-page">
+        <a class="back-link" href="{{ url_for('shift_list') }}">← 返回班次列表</a>
+        <div class="form-card">
+            <div class="form-heading">
+                <span class="eyebrow">PM_SHIFT</span>
+                <h1>{{ page_title }}</h1>
+                <p>{{ form_description }}</p>
+            </div>
+            <form method="post">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="shift_code">班次编码</label>
+                        <input id="shift_code" name="shift_code" maxlength="50"
+                               value="{{ form_data.shift_code }}" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="status">状态</label>
+                        <select id="status" name="status">
+                            <option value="1" {% if form_data.status == "1" %}selected{% endif %}>启用</option>
+                            <option value="0" {% if form_data.status == "0" %}selected{% endif %}>停用</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="shift_name">班次名称</label>
+                    <input id="shift_name" name="shift_name" maxlength="50"
+                           value="{{ form_data.shift_name }}" placeholder="例如：白班" required>
+                </div>
+                <div class="form-grid equal">
+                    <div class="form-group">
+                        <label for="start_time">开始时间</label>
+                        <input id="start_time" name="start_time" type="datetime-local"
+                               value="{{ form_data.start_time }}" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="end_time">结束时间</label>
+                        <input id="end_time" name="end_time" type="datetime-local"
+                               value="{{ form_data.end_time }}" required>
+                    </div>
+                </div>
+                <section class="boundary-note inline-note">
+                    <strong>时间校验</strong>
+                    <span>启用班次之间不能重叠；已有表底读数后不能再修改班次起止时间。</span>
+                </section>
+                <div class="form-actions">
+                    <a class="secondary-button" href="{{ url_for('shift_list') }}">取消</a>
+                    <button class="primary-button" type="submit">{{ submit_label }}</button>
+                </div>
+            </form>
+        </div>
+    </section>
+{% endblock %}

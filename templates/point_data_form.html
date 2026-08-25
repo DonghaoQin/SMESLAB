@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_title }} - SMESLAB Web V1.0{% endblock %}
+
+{% block content %}
+    <section class="form-page">
+        <a class="back-link" href="{{ url_for('point_data_list', point_id=form_data.point_id) }}">
+            ← 返回采集数据
+        </a>
+
+        <div class="form-card">
+            <div class="form-heading">
+                <span class="eyebrow">PM_POINT_DATA</span>
+                <h1>{{ page_title }}</h1>
+                <p>{{ form_description }}</p>
+            </div>
+
+            {% if not point_options %}
+                <div class="message warning">
+                    当前没有可选测量点，请先建立并启用测量点。
+                </div>
+            {% endif %}
+
+            <form method="post">
+                <div class="form-group">
+                    <label for="point_id">测量点 / 仪表位号</label>
+                    <select id="point_id" name="point_id" required>
+                        {% for point in point_options %}
+                            <option value="{{ point.point_id }}"
+                                {% if form_data.point_id == point.point_id|string %}selected{% endif %}>
+                                {{ point.unit_code }} / {{ point.point_code }} · {{ point.point_name }}
+                                {% if point.tag_name %}（{{ point.tag_name }}）{% endif %}
+                                {% if point.status == 0 %}（已停用）{% endif %}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-grid equal">
+                    <div class="form-group">
+                        <label for="data_time">采集时间</label>
+                        <input id="data_time"
+                               name="data_time"
+                               type="datetime-local"
+                               value="{{ form_data.data_time }}"
+                               required>
+                    </div>
+                    <div class="form-group">
+                        <label for="data_status">数据状态</label>
+                        <select id="data_status" name="data_status">
+                            <option value="1" {% if form_data.data_status == "1" %}selected{% endif %}>正常</option>
+                            <option value="0" {% if form_data.data_status == "0" %}selected{% endif %}>异常</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="data_value">采集值</label>
+                    <input id="data_value"
+                           name="data_value"
+                           type="number"
+                           step="any"
+                           value="{{ form_data.data_value }}"
+                           placeholder="例如：2.35"
+                           required>
+                    <small>单位由测量点主数据决定；此处只录入数值。</small>
+                </div>
+
+                <div class="trigger-note">
+                    <strong>数据链路</strong>
+                    <span>页面录入 → PM_POINT_DATA → 测量点最新值</span>
+                </div>
+
+                <div class="form-actions">
+                    <a class="secondary-button"
+                       href="{{ url_for('point_data_list', point_id=form_data.point_id) }}">取消</a>
+                    <button class="primary-button"
+                            type="submit"
+                            {% if not point_options %}disabled{% endif %}>
+                        {{ submit_label }}
+                    </button>
+                </div>
+            </form>
+        </div>
+    </section>
+{% endblock %}

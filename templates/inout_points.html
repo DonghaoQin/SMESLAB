@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+
+{% block title %}进出厂计量 - SMESLAB Web V1.0{% endblock %}
+
+{% block content %}
+    <section class="page-heading">
+        <div>
+            <span class="eyebrow">INBOUND / OUTBOUND METERING</span>
+            <h1>进出厂计量</h1>
+            <p>维护进出厂点，并建立与现场测量仪表的有效期关系</p>
+        </div>
+        <a class="primary-button" href="{{ url_for('inout_point_create') }}">
+            ＋ 新增进出厂点
+        </a>
+    </section>
+
+    <nav class="section-tabs" aria-label="进出厂计量子菜单">
+        <a class="active" href="{{ url_for('inout_point_list') }}">进出厂点</a>
+        <a href="{{ url_for('meter_relation_list') }}">仪表关系</a>
+    </nav>
+
+    <section class="table-card">
+        <div class="table-summary">
+            <span>共 {{ points|length }} 个进出厂点</span>
+            <small>PM_INOUT_POINT</small>
+        </div>
+        <div class="table-scroll">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>编码 / 名称</th>
+                        <th>方向</th>
+                        <th>物料</th>
+                        <th>所属界区</th>
+                        <th>仪表关系</th>
+                        <th>状态</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for point in points %}
+                        <tr>
+                            <td>
+                                <strong>{{ point.inout_code }}</strong>
+                                <small class="cell-subtext">{{ point.inout_name }}</small>
+                            </td>
+                            <td>
+                                {% if point.direction == "IN" %}
+                                    <span class="direction-tag inbound">进厂</span>
+                                {% else %}
+                                    <span class="direction-tag outbound">出厂</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ point.material_name or "未设置" }}</td>
+                            <td>{{ point.area_code }} · {{ point.area_name }}</td>
+                            <td>
+                                <a class="count-link"
+                                   href="{{ url_for('meter_relation_list', inout_id=point.inout_id) }}">
+                                    当前 {{ point.current_relation_count }} / 共 {{ point.relation_count }} 条
+                                </a>
+                            </td>
+                            <td>
+                                {% if point.status == 1 %}
+                                    <span class="status-tag enabled">启用</span>
+                                {% else %}
+                                    <span class="status-tag disabled">停用</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="table-actions">
+                                    <a class="table-action"
+                                       href="{{ url_for('meter_relation_create', inout_id=point.inout_id) }}">关联仪表</a>
+                                    <a class="table-action"
+                                       href="{{ url_for('inout_point_edit', inout_id=point.inout_id) }}">编辑</a>
+                                    <form class="inline-form" method="post"
+                                          action="{{ url_for('inout_point_delete', inout_id=point.inout_id) }}"
+                                          onsubmit="return confirm('确定删除这个进出厂点吗？有关联关系时系统会阻止删除。');">
+                                        <button class="danger-action" type="submit">删除</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    {% else %}
+                        <tr>
+                            <td class="empty-row" colspan="7">
+                                尚未建立进出厂点，请先新增一条业务入口或出口
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+{% endblock %}

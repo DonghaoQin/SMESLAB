@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+
+{% block title %}装置管理 - SMESLAB Web V1.0{% endblock %}
+
+{% block content %}
+    <section class="page-heading">
+        <div>
+            <span class="eyebrow">PRODUCTION UNIT</span>
+            <h1>装置管理</h1>
+            <p>维护 SMESLAB.PM_UNIT，写入时由触发器校验界区</p>
+        </div>
+        <a class="primary-button" href="{{ url_for('unit_create') }}">
+            ＋ 新增装置
+        </a>
+    </section>
+
+    <section class="table-card">
+        <div class="table-summary">
+            <span>共 {{ units|length }} 条装置记录</span>
+            <small>PM_UNIT_TR_NEW：INSERT / UPDATE 前执行</small>
+        </div>
+
+        <div class="table-scroll">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>装置编码</th>
+                        <th>装置名称</th>
+                        <th>所属界区</th>
+                        <th>状态</th>
+                        <th>创建时间</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for unit in units %}
+                        <tr>
+                            <td class="id-cell">{{ unit.unit_id }}</td>
+                            <td><strong>{{ unit.unit_code }}</strong></td>
+                            <td>{{ unit.unit_name }}</td>
+                            <td>{{ unit.area_name or "未分配" }}</td>
+                            <td>
+                                {% if unit.status == 1 %}
+                                    <span class="status-tag enabled">启用</span>
+                                {% else %}
+                                    <span class="status-tag disabled">停用</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {{ unit.create_time.strftime(
+                                    "%Y-%m-%d %H:%M:%S"
+                                ) }}
+                            </td>
+                            <td>
+                                <div class="table-actions">
+                                    <a class="table-action"
+                                       href="{{ url_for(
+                                           'unit_edit',
+                                           unit_id=unit.unit_id
+                                       ) }}">编辑</a>
+                                    <form class="inline-form"
+                                          method="post"
+                                          action="{{ url_for(
+                                              'unit_delete',
+                                              unit_id=unit.unit_id
+                                          ) }}"
+                                          onsubmit="return confirm(
+                                              '确定删除这个装置吗？'
+                                          );">
+                                        <button class="danger-action"
+                                                type="submit">删除</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    {% else %}
+                        <tr>
+                            <td class="empty-row" colspan="7">
+                                暂无装置数据
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+{% endblock %}
