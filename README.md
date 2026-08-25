@@ -42,6 +42,15 @@ cd C:\Users\guo\Documents\Codex\SMESLAB_WEB
 .\.venv\Scripts\python.exe app.py
 ```
 
+首次连接到新的 Oracle Free 数据库时，先按顺序准备数据库对象：
+
+```powershell
+.\.venv\Scripts\python.exe setup_phase1.py
+.\.venv\Scripts\python.exe setup_phase2.py
+.\.venv\Scripts\python.exe setup_phase3.py
+.\.venv\Scripts\python.exe setup_phase4.py
+```
+
 浏览器访问：
 
 ```text
@@ -75,6 +84,7 @@ test_db.py              数据库连接检查
 setup_phase2.py         第二阶段数据库对象检查与补齐（可重复执行）
 setup_phase3.py         进出厂计量数据库对象检查与补齐（可重复执行）
 setup_phase4.py         物料流转与报表数据库对象检查与补齐（可重复执行）
+setup_phase1.py         基础业务表、序列和触发器初始化（可重复执行）
 requirements.txt        Python 依赖清单
 start.bat               Windows 快速启动
 ```
