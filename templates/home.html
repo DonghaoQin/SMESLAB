@@ -3,106 +3,99 @@
 {% block title %}首页 - SMESLAB Web V1.0{% endblock %}
 
 {% block content %}
-    <section class="home-header">
+    <section class="dashboard-hero">
         <div>
-            <span class="eyebrow">SMESLAB WEB V1.0</span>
+            <span class="eyebrow">SMESLAB WEB / OPERATIONS</span>
             <h1>Oracle MES 实验系统</h1>
-            <p>SMESLAB@FREEPDB1 · 工厂模型与进出厂计量</p>
+            <p>工厂模型、仪表采集与进出厂计量的统一工作台</p>
         </div>
-        <div class="home-status">
-            <span class="system-state">
-                <i class="health-dot"></i>
-                Oracle {{ summary.database_status }}
+        <div class="dashboard-health">
+            <span class="health-pill{% if summary.database_status == '正常' %} is-good{% else %} is-bad{% endif %}">
+                <i></i> Oracle {{ summary.database_status }}
             </span>
-            <span class="system-state">
-                触发器 {{ summary.trigger_status }}
-            </span>
+            <span class="health-pill">触发器 {{ summary.trigger_status }}</span>
         </div>
     </section>
 
-    <section class="compact-summary" aria-label="数据概览">
-        <article>
+    {% if summary.database_error %}
+        <section class="dashboard-alert is-danger" aria-label="数据库异常">
+            <div class="alert-mark">!</div>
+            <div>
+                <strong>业务数据暂不可用</strong>
+                <p>数据库已连接，但业务表或查询权限尚未准备完成。当前页面不会把异常显示为 0。</p>
+                <details><summary>查看 Oracle 错误</summary><code>{{ summary.database_error }}</code></details>
+            </div>
+            <a href="{{ url_for('database_lab') }}">检查数据库</a>
+        </section>
+    {% endif %}
+
+    <section class="dashboard-metrics" aria-label="运行指标">
+        <article class="metric-card metric-primary">
             <span>工厂模型</span>
-            <strong>{{ summary.area_count }} <small>界区</small></strong>
-            <b>{{ summary.unit_count }} 个装置</b>
+            <strong>{{ summary.area_count if summary.area_count is not none else '--' }}</strong>
+            <small>界区 · {{ summary.unit_count if summary.unit_count is not none else '--' }} 个装置</small>
         </article>
-        <article>
-            <span>仪表数据</span>
-            <strong>{{ summary.point_count }} <small>测量点</small></strong>
-            <b>{{ summary.data_count }} 条采集值</b>
+        <article class="metric-card">
+            <span>仪表配置</span>
+            <strong>{{ summary.point_count if summary.point_count is not none else '--' }}</strong>
+            <small>测量点 · {{ summary.relation_count if summary.relation_count is not none else '--' }} 条关系</small>
         </article>
-        <article>
-            <span>进出厂计量</span>
-            <strong>{{ summary.inout_count }} <small>业务点</small></strong>
-            <b>{{ summary.relation_count }} 条仪表关系</b>
+        <article class="metric-card">
+            <span>采集数据</span>
+            <strong>{{ summary.data_count if summary.data_count is not none else '--' }}</strong>
+            <small>累计记录</small>
         </article>
-        <article>
+        <article class="metric-card">
             <span>班量业务</span>
-            <strong>{{ summary.shift_count }} <small>班次</small></strong>
-            <b>表底自动计算班量</b>
+            <strong>{{ summary.shift_count if summary.shift_count is not none else '--' }}</strong>
+            <small>已配置班次</small>
         </article>
     </section>
 
-    <section class="compact-flow" aria-label="业务链路">
-        <span>业务链路</span>
-        <a href="{{ url_for('area_list') }}">界区</a><i>→</i>
-        <a href="{{ url_for('unit_list') }}">装置</a><i>→</i>
-        <a href="{{ url_for('measure_point_list') }}">测量点</a><i>→</i>
-        <a href="{{ url_for('point_data_list') }}">采集值</a><i>→</i>
-        <a href="{{ url_for('inout_point_list') }}">进出厂点</a><i>→</i>
-        <a href="{{ url_for('meter_relation_list') }}">仪表关系</a><i>→</i>
-        <a href="{{ url_for('shift_list') }}">班量</a>
-    </section>
-
-    <section class="home-content-grid">
-        <div class="home-business-panel">
-            <div class="compact-heading">
-                <div>
-                    <span class="eyebrow">BUSINESS</span>
-                    <h2>常用功能</h2>
-                </div>
-                {% if summary.points_without_data > 0 %}
-                    <a class="attention-link" href="{{ url_for('measure_point_list') }}">
-                        {{ summary.points_without_data }} 个测量点暂无数据
-                    </a>
-                {% endif %}
+    <section class="dashboard-main-grid">
+        <div class="dashboard-panel">
+            <div class="panel-heading">
+                <div><span class="eyebrow">WORKFLOW</span><h2>业务链路</h2></div>
+                <span class="panel-caption">从主数据到班量计算</span>
             </div>
-
-            <div class="quick-entry-grid">
-                <a href="{{ url_for('area_list') }}">
-                    <b>01</b><span><strong>界区管理</strong><small>PM_AREA 主数据</small></span><i>›</i>
-                </a>
-                <a href="{{ url_for('unit_list') }}">
-                    <b>02</b><span><strong>装置管理</strong><small>触发器校验界区</small></span><i>›</i>
-                </a>
-                <a href="{{ url_for('measure_point_list') }}">
-                    <b>03</b><span><strong>测量点</strong><small>位号与装置关系</small></span><i>›</i>
-                </a>
-                <a href="{{ url_for('point_data_list') }}">
-                    <b>04</b><span><strong>采集数据</strong><small>录入与修正仪表值</small></span><i>›</i>
-                </a>
-                <a href="{{ url_for('inout_point_list') }}">
-                    <b>05</b><span><strong>进出厂计量</strong><small>业务点与有效期关系</small></span><i>›</i>
-                </a>
-                <a href="{{ url_for('shift_list') }}">
-                    <b>06</b><span><strong>班量管理</strong><small>表底与收付班量</small></span><i>›</i>
-                </a>
+            <div class="workflow-list">
+                <a href="{{ url_for('area_list') }}"><b>01</b><span><strong>界区</strong><small>{{ summary.area_count if summary.area_count is not none else '--' }} 个配置</small></span><i>›</i></a>
+                <a href="{{ url_for('unit_list') }}"><b>02</b><span><strong>装置</strong><small>{{ summary.unit_count if summary.unit_count is not none else '--' }} 个配置</small></span><i>›</i></a>
+                <a href="{{ url_for('measure_point_list') }}"><b>03</b><span><strong>测量点</strong><small>{{ summary.point_count if summary.point_count is not none else '--' }} 个配置</small></span><i>›</i></a>
+                <a href="{{ url_for('point_data_list') }}"><b>04</b><span><strong>采集数据</strong><small>{{ summary.data_count if summary.data_count is not none else '--' }} 条记录</small></span><i>›</i></a>
+                <a href="{{ url_for('inout_point_list') }}"><b>05</b><span><strong>进出厂计量</strong><small>{{ summary.inout_count if summary.inout_count is not none else '--' }} 个业务点</small></span><i>›</i></a>
+                <a href="{{ url_for('shift_list') }}"><b>06</b><span><strong>班量</strong><small>{{ summary.shift_count if summary.shift_count is not none else '--' }} 个班次</small></span><i>›</i></a>
             </div>
         </div>
 
-        <aside class="home-tools-panel">
-            <div class="compact-heading">
-                <div>
-                    <span class="eyebrow">SYSTEM</span>
-                    <h2>系统工具</h2>
-                </div>
+        <aside class="dashboard-panel dashboard-tasks">
+            <div class="panel-heading">
+                <div><span class="eyebrow">ATTENTION</span><h2>需要处理</h2></div>
+                <span class="task-count">{% if summary.points_without_data is not none %}{{ summary.points_without_data }}{% else %}--{% endif %}</span>
             </div>
-            <a class="tool-entry" href="{{ url_for('operation_log_list') }}">
-                <span><strong>操作日志</strong><small>查询成功和失败记录</small></span><i>›</i>
-            </a>
-            <a class="tool-entry accent" href="{{ url_for('database_lab') }}">
-                <span><strong>数据库实验</strong><small>ORA-01403 / ORA-04088</small></span><i>›</i>
-            </a>
+            {% if summary.points_without_data is not none and summary.points_without_data > 0 %}
+                <a class="task-item is-warning" href="{{ url_for('measure_point_list') }}"><i></i><span><strong>测量点暂无采集数据</strong><small>{{ summary.points_without_data }} 个测量点需要关注</small></span>›</a>
+            {% elif summary.database_error %}
+                <div class="empty-task"><strong>等待数据库初始化</strong><p>完成业务表配置后，系统会在这里生成异常提醒。</p></div>
+            {% else %}
+                <div class="empty-task"><strong>当前没有待处理事项</strong><p>系统会持续检查采集、计量和班量数据。</p></div>
+            {% endif %}
         </aside>
+    </section>
+
+    <section class="dashboard-bottom-grid">
+        <div class="dashboard-panel setup-panel">
+            <div class="panel-heading"><div><span class="eyebrow">SETUP GUIDE</span><h2>从这里开始</h2></div></div>
+            <p>按顺序完成基础配置，系统就能逐步形成可追溯的计量链路。</p>
+            <div class="setup-actions">
+                <a class="primary-button" href="{{ url_for('area_list') }}">配置第一个界区 <span>→</span></a>
+                <a class="text-button" href="{{ url_for('operation_log_list') }}">查看操作日志</a>
+            </div>
+        </div>
+        <div class="dashboard-panel system-links">
+            <div class="panel-heading"><div><span class="eyebrow">SYSTEM</span><h2>系统工具</h2></div></div>
+            <a href="{{ url_for('database_lab') }}"><span><strong>数据库实验</strong><small>检查触发器和 Oracle 异常</small></span><i>›</i></a>
+            <a href="{{ url_for('operation_log_list') }}"><span><strong>操作日志</strong><small>追踪业务操作和失败记录</small></span><i>›</i></a>
+        </div>
     </section>
 {% endblock %}

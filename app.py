@@ -320,16 +320,17 @@ def login():
 @login_required
 def home():
     summary = {
-        "area_count": 0,
-        "unit_count": 0,
-        "point_count": 0,
-        "data_count": 0,
-        "points_without_data": 0,
-        "inout_count": 0,
-        "relation_count": 0,
-        "shift_count": 0,
+        "area_count": None,
+        "unit_count": None,
+        "point_count": None,
+        "data_count": None,
+        "points_without_data": None,
+        "inout_count": None,
+        "relation_count": None,
+        "shift_count": None,
         "trigger_status": "未找到",
-        "database_status": "正常",
+        "database_status": "检查中",
+        "database_error": None,
     }
 
     try:
@@ -380,10 +381,13 @@ def home():
                 if trigger:
                     summary["trigger_status"] = trigger[0]
 
+        summary["database_status"] = "正常"
+
     except oracledb.Error as error:
         summary["database_status"] = "异常"
+        summary["database_error"] = oracle_error_text(error)
         flash(
-            f"Oracle 连接失败：\n{oracle_error_text(error)}",
+            "Oracle 数据暂时无法读取，请检查数据库服务和业务表。",
             "error",
         )
 
