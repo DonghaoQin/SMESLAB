@@ -321,6 +321,7 @@ def home():
         "database_status": "检查中",
         "database_error": None,
         "health_overview": [],
+        "quality_alerts": [],
     }
 
     try:
@@ -367,30 +368,25 @@ def home():
                 if trigger:
                     summary["trigger_status"] = trigger[0]
 
-                cursor.execute(
-                    """
+                cursor.execute("""
                     SELECT
                         COUNT(*),
                         NVL(SUM(CASE WHEN STATUS = 1 THEN 1 ELSE 0 END), 0),
                         NVL(SUM(CASE WHEN STATUS = 0 THEN 1 ELSE 0 END), 0)
                     FROM PM_AREA
-                    """
-                )
+                    """)
                 area_health = cursor.fetchone()
 
-                cursor.execute(
-                    """
+                cursor.execute("""
                     SELECT
                         COUNT(*),
                         NVL(SUM(CASE WHEN STATUS = 1 THEN 1 ELSE 0 END), 0),
                         NVL(SUM(CASE WHEN STATUS = 0 THEN 1 ELSE 0 END), 0)
                     FROM PM_UNIT
-                    """
-                )
+                    """)
                 unit_health = cursor.fetchone()
 
-                cursor.execute(
-                    """
+                cursor.execute("""
                     SELECT
                         COUNT(*),
                         NVL(SUM(CASE
@@ -416,23 +412,19 @@ def home():
                                   AND D.DATA_STATUS = 0
                             ) THEN 1 ELSE 0 END), 0)
                     FROM PM_MEASURE_POINT P
-                    """
-                )
+                    """)
                 point_health = cursor.fetchone()
 
-                cursor.execute(
-                    """
+                cursor.execute("""
                     SELECT
                         COUNT(*),
                         NVL(SUM(CASE WHEN DATA_STATUS = 1 THEN 1 ELSE 0 END), 0),
                         NVL(SUM(CASE WHEN DATA_STATUS = 0 THEN 1 ELSE 0 END), 0)
                     FROM PM_POINT_DATA
-                    """
-                )
+                    """)
                 data_health = cursor.fetchone()
 
-                cursor.execute(
-                    """
+                cursor.execute("""
                     SELECT
                         COUNT(*),
                         NVL(SUM(CASE
@@ -446,19 +438,16 @@ def home():
                             THEN 1 ELSE 0 END), 0),
                         NVL(SUM(CASE WHEN STATUS = 0 THEN 1 ELSE 0 END), 0)
                     FROM PM_INOUT_METER_REL
-                    """
-                )
+                    """)
                 relation_health = cursor.fetchone()
 
-                cursor.execute(
-                    """
+                cursor.execute("""
                     SELECT
                         COUNT(*),
                         NVL(SUM(CASE WHEN STATUS = 1 THEN 1 ELSE 0 END), 0),
                         NVL(SUM(CASE WHEN STATUS = 0 THEN 1 ELSE 0 END), 0)
                     FROM PM_SHIFT
-                    """
-                )
+                    """)
                 shift_health = cursor.fetchone()
 
         summary["health_overview"] = [
@@ -509,6 +498,32 @@ def home():
                 "warning": shift_health[2],
                 "error": 0,
                 "note": "启用 / 停用",
+            },
+        ]
+        summary["quality_alerts"] = [
+            {
+                "level": "warning",
+                "label": "预警",
+                "title": "测量点暂无采集数据",
+                "detail": f"{summary['points_without_data']} 个启用测量点没有采集记录",
+                "count": summary["points_without_data"],
+                "endpoint": "measure_point_list",
+            },
+            {
+                "level": "error",
+                "label": "异常",
+                "title": "采集记录状态异常",
+                "detail": f"{data_health[2]} 条采集记录被标记为异常",
+                "count": data_health[2],
+                "endpoint": "point_data_list",
+            },
+            {
+                "level": "warning",
+                "label": "预警",
+                "title": "班次配置待完善",
+                "detail": "当前没有启用班次" if shift_health[1] == 0 else "班次配置正常",
+                "count": 1 if shift_health[1] == 0 else 0,
+                "endpoint": "shift_list",
             },
         ]
 

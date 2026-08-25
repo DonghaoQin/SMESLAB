@@ -75,8 +75,8 @@
     <section class="dashboard-main-grid">
         <div class="dashboard-panel">
             <div class="panel-heading">
-                <div><span class="eyebrow">HEALTH CHECK</span><h2>配置健康度</h2></div>
-                <span class="panel-caption">按当前状态实时统计</span>
+                <div><span class="eyebrow">QUALITY CONTROL</span><h2>配置与数据质量</h2></div>
+                <span class="panel-caption">配置对象与业务状态</span>
             </div>
             <div class="health-table" role="table" aria-label="配置健康度">
                 <div class="health-table-head" role="row">
@@ -84,7 +84,7 @@
                 </div>
                 {% for item in summary.health_overview %}
                     <div class="health-row" role="row">
-                        <div class="health-module"><strong>{{ item.name }}</strong><small>{{ item.note }}</small></div>
+                        <div class="health-module"><span class="health-module-mark"></span><strong>{{ item.name }}</strong><small>{{ item.note }}</small></div>
                         <strong class="health-total">{{ item.total }}</strong>
                         <span class="health-value is-good">{{ item.normal }}</span>
                         <span class="health-value is-warning">{{ item.warning }}</span>
@@ -98,15 +98,18 @@
 
         <aside class="dashboard-panel dashboard-tasks">
             <div class="panel-heading">
-                <div><span class="eyebrow">ATTENTION</span><h2>需要处理</h2></div>
-                <span class="task-count">{% if summary.points_without_data is not none %}{{ summary.points_without_data }}{% else %}--{% endif %}</span>
+                <div><span class="eyebrow">ISSUE RADAR</span><h2>质量事项</h2></div>
+                <span class="task-count">{{ summary.quality_alerts|selectattr('count', 'gt', 0)|list|length }}</span>
             </div>
-            {% if summary.points_without_data is not none and summary.points_without_data > 0 %}
-                <a class="task-item is-warning" href="{{ url_for('measure_point_list') }}"><i></i><span><strong>测量点暂无采集数据</strong><small>{{ summary.points_without_data }} 个测量点需要关注</small></span>›</a>
+            {% set active_alerts = summary.quality_alerts|selectattr('count', 'gt', 0)|list %}
+            {% if active_alerts %}
+                {% for alert in active_alerts %}
+                    <a class="task-item is-{{ alert.level }}" href="{{ url_for(alert.endpoint) }}"><i></i><span><em>{{ alert.label }}</em><strong>{{ alert.title }}</strong><small>{{ alert.detail }}</small></span><b>{{ alert.count }}</b></a>
+                {% endfor %}
             {% elif summary.database_error %}
                 <div class="empty-task"><strong>等待数据库初始化</strong><p>完成业务表配置后，系统会在这里生成异常提醒。</p></div>
             {% else %}
-                <div class="empty-task"><strong>当前没有待处理事项</strong><p>系统会持续检查采集、计量和班量数据。</p></div>
+                <div class="empty-task"><strong>当前没有质量事项</strong><p>配置和数据状态均未发现需要处理的问题。</p></div>
             {% endif %}
         </aside>
     </section>

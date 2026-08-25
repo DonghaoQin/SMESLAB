@@ -2029,10 +2029,44 @@ select:focus {
     background: var(--warning);
 }
 
+.task-item.is-error > i {
+    background: var(--danger);
+}
+
+.task-item em {
+    color: var(--warning);
+    font-size: 10px;
+    font-style: normal;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.task-item.is-error em {
+    color: var(--danger);
+}
+
 .task-item > :last-child {
     margin-left: auto;
     color: #92a4b0;
     font-size: 22px;
+}
+
+.task-item > b {
+    display: grid;
+    place-items: center;
+    flex: 0 0 auto;
+    min-width: 27px;
+    height: 27px;
+    border-radius: 8px;
+    color: var(--warning);
+    background: var(--warning-soft);
+    font-size: 12px;
+}
+
+.task-item.is-error > b {
+    color: var(--danger);
+    background: var(--danger-soft);
 }
 
 .empty-task {
@@ -2111,7 +2145,16 @@ select:focus {
 
 .health-module {
     display: grid;
+    grid-template-columns: 7px minmax(0, 1fr);
     gap: 1px;
+}
+
+.health-module-mark {
+    grid-row: span 2;
+    width: 5px;
+    height: 30px;
+    border-radius: 3px;
+    background: #8fc9da;
 }
 
 .health-module strong {
