@@ -3,30 +3,33 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>登录 - SMESLAB Web V1.0</title>
+    <title>登录 - SMESLAB 办公系统</title>
     <link rel="stylesheet"
           href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body class="login-page">
     <main class="login-layout">
         <section class="login-intro">
-            <span class="eyebrow">LOCAL MES LAB</span>
-            <h1>把页面操作<br>送进真实 Oracle</h1>
+            <span class="eyebrow">SMESLAB OPERATIONS</span>
+            <h1>生产计量与数据管理平台</h1>
             <p>
-                使用 Flask、python-oracledb 与 Oracle 26ai Free，
-                学习主数据维护、触发器和数据库异常定位。
+                面向装置、测点、仪表关系与班次读数的统一办公入口，
+                支持基础数据维护、采集记录管理和操作留痕。
             </p>
             <div class="login-feature-list">
-                <span>PM_AREA 界区管理</span>
-                <span>PM_UNIT 装置管理</span>
-                <span>PM_UNIT_TR_NEW 故障实验</span>
+                <span>区域与装置管理</span>
+                <span>测点与仪表关系</span>
+                <span>班次读数与统计</span>
+                <span>操作日志追踪</span>
             </div>
         </section>
 
         <section class="login-card">
-            <div class="system-mark">SM</div>
+            <img class="system-mark"
+                 src="{{ url_for('static', filename='sinopec-logo.svg') }}"
+                 alt="中国石化">
             <h2>登录 SMESLAB</h2>
-            <p class="muted">本地 MES 实验系统 V1.0</p>
+            <p class="muted">生产计量办公系统 V1.0</p>
 
             {% with messages = get_flashed_messages(with_categories=true) %}
                 {% for category, message in messages %}
@@ -53,7 +56,7 @@
                 <button class="login-button" type="submit">登录系统</button>
             </form>
 
-            <p class="login-note">仅用于本机学习环境</p>
+            <p class="login-note">请使用授权账号登录，操作记录将自动留痕</p>
         </section>
     </main>
 </body>

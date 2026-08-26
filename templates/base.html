@@ -9,13 +9,15 @@
 </head>
 <body>
     <header class="app-header">
-        <a class="brand" href="{{ url_for('home') }}">
-            <span class="brand-mark">SM</span>
+        <div class="brand">
+            <img class="brand-logo"
+                 src="{{ url_for('static', filename='sinopec-logo.svg') }}"
+                 alt="中国石化">
             <span>
                 <strong>SMESLAB Web</strong>
-                <small>Oracle MES 实验系统</small>
+                <small>MES 实验系统</small>
             </span>
-        </a>
+        </div>
 
         <nav class="main-nav" aria-label="系统导航">
             <a class="nav-link{% if active_page == 'home' %} active{% endif %}"
@@ -39,6 +41,8 @@
         </nav>
 
         <div class="account-area">
+            <a class="assist-link{% if active_page == 'ai_assistant' %} active{% endif %}"
+               href="{{ url_for('ai_assistant') }}">AI 答疑</a>
             <span class="account-name">{{ session["username"] }}</span>
             <form method="post" action="{{ url_for('logout') }}">
                 <button class="logout-button" type="submit">退出</button>

@@ -3605,6 +3605,12 @@ def database_lab():
     )
 
 
+@app.route("/ai-assistant")
+@login_required
+def ai_assistant():
+    return render_template("ai_assistant.html", active_page="ai_assistant")
+
+
 @app.post("/logout")
 @login_required
 def logout():
@@ -3615,6 +3621,6 @@ def logout():
 if __name__ == "__main__":
     app.run(
         host="127.0.0.1",
-        port=5000,
+        port=5001,
         debug=True,
     )

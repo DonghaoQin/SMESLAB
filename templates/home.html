@@ -6,12 +6,12 @@
     <section class="dashboard-hero">
         <div>
             <span class="eyebrow">SMESLAB WEB / OPERATIONS</span>
-            <h1>Oracle MES 实验系统</h1>
+            <h1>MES 实验系统</h1>
             <p>工厂模型、仪表采集与进出厂计量的统一工作台</p>
         </div>
         <div class="dashboard-health">
             <span class="health-pill{% if summary.database_status == '正常' %} is-good{% else %} is-bad{% endif %}">
-                <i></i> Oracle {{ summary.database_status }}
+                <i></i>  {{ summary.database_status }}
             </span>
             <span class="health-pill">触发器 {{ summary.trigger_status }}</span>
         </div>

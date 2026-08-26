@@ -64,7 +64,9 @@ button {
     gap: 28px;
     padding: 10px clamp(20px, 4vw, 64px);
     color: white;
-    background: var(--navy-deep);
+    background:
+        linear-gradient(90deg, rgba(7, 25, 38, 0.9), rgba(9, 42, 61, 0.78)),
+        url("top-nav-background.jpg") center / cover no-repeat;
     box-shadow: 0 6px 20px rgba(11, 34, 52, 0.18);
 }
 
@@ -76,20 +78,19 @@ button {
     text-decoration: none;
 }
 
-.brand-mark,
+.brand-logo,
 .system-mark {
-    display: grid;
-    place-items: center;
-    color: white;
-    background: var(--blue);
-    font-weight: 800;
-    letter-spacing: 0.04em;
+    display: block;
+    object-fit: contain;
 }
 
-.brand-mark {
-    width: 42px;
-    height: 42px;
-    border-radius: 12px;
+.brand-logo {
+    width: 86px;
+    height: 58px;
+    padding: 7px 10px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.96);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.22);
 }
 
 .brand strong,
@@ -130,6 +131,27 @@ button {
     align-items: center;
     justify-content: flex-end;
     gap: 14px;
+}
+
+.assist-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    padding: 7px 12px;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    border-radius: 7px;
+    color: #e5f2f8;
+    background: rgba(5, 25, 38, 0.28);
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.assist-link:hover,
+.assist-link.active {
+    color: white;
+    background: rgba(255, 255, 255, 0.13);
 }
 
 .account-name {
@@ -890,8 +912,8 @@ select:focus {
     place-items: center;
     padding: 30px;
     background:
-        radial-gradient(circle at 15% 20%, rgba(40, 159, 205, 0.24), transparent 30%),
-        linear-gradient(135deg, #0b2234, #153f5c);
+        linear-gradient(135deg, rgba(6, 21, 32, 0.68), rgba(10, 38, 56, 0.78)),
+        url("Refinery.png") center / cover no-repeat fixed;
 }
 
 .login-layout {
@@ -919,7 +941,7 @@ select:focus {
 
 .login-intro h1 {
     margin: 18px 0;
-    font-size: clamp(36px, 5vw, 58px);
+    font-size: clamp(34px, 4vw, 50px);
     line-height: 1.12;
 }
 
@@ -951,10 +973,10 @@ select:focus {
 }
 
 .system-mark {
-    width: 50px;
-    height: 50px;
+    width: 184px;
+    height: 132px;
     margin-bottom: 22px;
-    border-radius: 13px;
+    border-radius: 0;
 }
 
 .login-card h2 {
@@ -2235,14 +2257,171 @@ select:focus {
     text-align: center;
 }
 
+.assistant-shell {
+    display: grid;
+    grid-template-columns: minmax(230px, 1fr) minmax(0, 4fr);
+    gap: 18px;
+    min-height: calc(100vh - 166px);
+}
+
+.faq-panel,
+.assistant-panel {
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--surface);
+    box-shadow: 0 10px 30px rgba(20, 52, 74, 0.05);
+}
+
+.faq-panel {
+    overflow-y: auto;
+    max-height: calc(100vh - 166px);
+    padding: 16px;
+}
+
+.faq-heading {
+    margin-bottom: 12px;
+    padding: 4px 4px 10px;
+    border-bottom: 1px solid var(--line);
+}
+
+.faq-heading h1,
+.assistant-heading h1 {
+    margin: 4px 0 0;
+    color: var(--navy-deep);
+    font-size: 22px;
+}
+
+.faq-item {
+    width: 100%;
+    display: grid;
+    gap: 3px;
+    margin-top: 8px;
+    padding: 12px 13px;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    color: var(--text);
+    background: #f7f9fb;
+    text-align: left;
+}
+
+.faq-item:hover,
+.faq-item.active {
+    border-color: #9ccbe5;
+    background: var(--cyan-soft);
+}
+
+.faq-item strong {
+    font-size: 13px;
+}
+
+.faq-item span {
+    color: var(--muted);
+    font-size: 11px;
+}
+
+.assistant-panel {
+    min-width: 0;
+    display: grid;
+    grid-template-rows: auto minmax(360px, 1fr) auto;
+    overflow: hidden;
+}
+
+.assistant-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 18px;
+    padding: 22px 24px;
+    border-bottom: 1px solid var(--line);
+}
+
+.assistant-status {
+    padding: 6px 10px;
+    border-radius: 999px;
+    color: var(--success);
+    background: var(--success-soft);
+    font-size: 12px;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.chat-window {
+    overflow-y: auto;
+    display: grid;
+    align-content: start;
+    gap: 13px;
+    padding: 24px;
+    background: #f6f9fb;
+}
+
+.chat-message {
+    max-width: min(720px, 86%);
+    display: grid;
+    grid-template-columns: 34px minmax(0, 1fr);
+    gap: 10px;
+    align-items: start;
+}
+
+.chat-message span {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    color: white;
+    background: var(--blue);
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.chat-message p {
+    margin: 0;
+    padding: 11px 13px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: white;
+}
+
+.user-message {
+    justify-self: end;
+}
+
+.user-message span {
+    background: #2f5c72;
+}
+
+.user-message p {
+    color: white;
+    border-color: #2f5c72;
+    background: #2f5c72;
+}
+
+.chat-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 12px;
+    padding: 16px 18px;
+    border-top: 1px solid var(--line);
+    background: white;
+}
+
+.chat-form .primary-button {
+    min-width: 86px;
+}
+
 @media (max-width: 900px) {
     .dashboard-metrics {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
     .dashboard-main-grid,
-    .dashboard-bottom-grid {
+    .dashboard-bottom-grid,
+    .assistant-shell {
         grid-template-columns: 1fr;
+    }
+
+    .faq-panel {
+        max-height: none;
     }
 }
 
@@ -2281,5 +2460,23 @@ select:focus {
 
     .dashboard-panel {
         padding: 17px;
+    }
+
+    .assistant-heading,
+    .chat-form {
+        grid-template-columns: 1fr;
+    }
+
+    .assistant-heading {
+        flex-direction: column;
+        padding: 18px;
+    }
+
+    .chat-window {
+        padding: 16px;
+    }
+
+    .chat-message {
+        max-width: 100%;
     }
 }
